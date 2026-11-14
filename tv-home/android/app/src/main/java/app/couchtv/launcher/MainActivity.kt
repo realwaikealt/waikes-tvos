@@ -710,7 +710,7 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- never stuck: the native grid
 
     // The startup splash: the dark ground, a soft glow and the mark springing in with its lines drawn on
-    // (splash_mark_avd). The page's own startup screen (startup.js) shows the same mark and takes over.
+    // (splash_mark.png). The page's own startup screen (startup.js) shows the same mark and takes over.
     private var splashT0 = 0L
     private var splashMark: ImageView? = null
     private var woke = false
@@ -741,7 +741,11 @@ class MainActivity : Activity() {
             }.start()
         }
         f.addView(glow, FrameLayout.LayoutParams(dp(352), dp(352), Gravity.CENTER))
-        val mark = ImageView(this).apply { setImageResource(R.drawable.splash_mark_avd) }
+        val mark = ImageView(this).apply {
+            setImageResource(R.drawable.splash_mark)
+            alpha = 0f; scaleX = 0.8f; scaleY = 0.8f
+            animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(760).setInterpolator(android.view.animation.OvershootInterpolator()).start()
+        }
         splashMark = mark
         f.addView(mark, FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
         return f

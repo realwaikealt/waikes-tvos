@@ -11,7 +11,7 @@
 #boot .b-core{position:absolute;left:0;top:0;right:0;bottom:0;transform-origin:50% 46%}
 #boot .b-glow{position:absolute;left:50%;top:50%;width:44rem;height:44rem;margin:-22rem 0 0 -22rem;border-radius:50%;background:radial-gradient(circle,rgba(216,70,127,.34),rgba(74,47,138,.16) 45%,rgba(18,13,19,0) 70%);opacity:0;animation:bt-glow 1100ms var(--out) 100ms both}
 #boot .boot-mark{position:absolute;left:50%;top:50%;width:12rem;height:12rem;margin:-6rem 0 0 -6rem;animation:bt-pop 760ms var(--sp) both}
-#boot .boot-mark svg{display:block;width:100%;height:100%}
+#boot .boot-mark img{display:block;width:100%;height:100%}
 #boot .dr{stroke-dasharray:1;stroke-dashoffset:0;animation:bt-draw 820ms var(--out) 160ms both}
 #boot .boot-name{position:absolute;left:0;right:0;top:calc(50% + 11.5rem);text-align:center;font-size:1.75rem;font-weight:500;letter-spacing:.01em;white-space:nowrap}
 #boot .boot-name i{font-style:normal;display:inline-block;opacity:0;animation:bt-letter 560ms var(--sp) calc(380ms + var(--i)*42ms) both}
@@ -49,6 +49,7 @@ html.booting .top,html.booting .shelf,html.booting .grid,html.booting .scenes{an
 @keyframes bt-letter{from{opacity:0;transform:translateY(.7rem) scale(.92)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#boot *{animation:none!important}#boot .boot-name i{opacity:1}#boot.open .b-core{transform:none}}
 </style>
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="messages.css">
 <link rel="stylesheet" href="devlog.css">
@@ -58,7 +59,7 @@ html.booting .top,html.booting .shelf,html.booting .grid,html.booting .scenes{an
 <div id="boot" aria-hidden="true" class="k-full">
   <div class="b-core">
     <div class="b-glow"></div>
-    <div class="boot-mark"><svg viewBox="0 0 120 120"><defs><linearGradient id="blg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a5a"/><stop offset=".55" stop-color="#d8467f"/><stop offset="1" stop-color="#4a2f8a"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#blg)"/><rect class="dr" pathLength="1" x="21" y="27" width="78" height="52" rx="10" fill="none" stroke="#fff" stroke-width="5"/><path class="dr" pathLength="1" d="M46 70 L60 41 L74 70 M51.5 60 H68.5" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path class="dr" pathLength="1" d="M44 93 H76" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></div>
+    <div class="boot-mark"><img src="logo.png" alt="" width="384" height="384"></div>
     <div class="boot-name">Asher’s tvOS</div>
     <div class="b-bar"><b></b></div>
     <div class="boot-note" id="boot-note"></div>

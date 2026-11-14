@@ -1405,10 +1405,7 @@
     "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \u201cSoftware\u201d), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\n" +
     "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\n" +
     "THE SOFTWARE IS PROVIDED \u201cAS IS\u201d, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.";
-  var ABOUT_LOGO = '<svg class="about-logo" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="alg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a5a"/><stop offset=".55" stop-color="#d8467f"/><stop offset="1" stop-color="#4a2f8a"/></linearGradient></defs>' +
-    '<rect width="120" height="120" rx="28" fill="url(#alg)"/><rect x="21" y="27" width="78" height="52" rx="10" fill="none" stroke="#fff" stroke-width="5"/>' +
-    '<path d="M46 70 L60 41 L74 70 M51.5 60 H68.5" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-    '<path d="M44 93 H76" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
+  var ABOUT_LOGO = '<img class="about-logo" src="logo.png" alt="" width="384" height="384">';
   // The licence page, behind the small "Open-source licences" line at the bottom of About.
   var LIC_NOTES = "Asher\u2019s tvOS includes open-source software and content:\n\n" +
     "\u2022 couch-tv by Seagey, MIT licence (text below)\n\u2022 Inter and Antonio fonts, SIL Open Font Licence 1.1\n\u2022 Weather data by Open-Meteo\n" +

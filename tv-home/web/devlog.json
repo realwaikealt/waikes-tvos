@@ -733,6 +733,18 @@
     "Speed is the round trip from the PC to the TV, shown as fast, fine or slow.",
     "Ask Claude can also check it when you say a TV feels slow."
    ]
+  },
+  {
+   "id": "20261114-01",
+   "date": "2026-11-14",
+   "time": "14:46",
+   "version": "1.0.42",
+   "type": "improved",
+   "title": "New logo: the a. icon",
+   "summary": "Asher's tvOS has a new logo, a white a with an amber dot on a dark tile. It is in the TV startup screen, About page, app icon, TV banner and the phone remote icons.",
+   "details": [
+    "Old logo files are kept in archive/old-logo-2026-11. The TV app is built but not installed yet, so the TV keeps the old icon until you say."
+   ]
   }
  ],
  "board": [
@@ -1172,6 +1184,18 @@
    "status": "done",
    "title": "Upstream stored",
    "summary": "The original couch-tv project is kept in its own folder for ideas. Nothing merged."
+  },
+  {
+   "id": "bridge-allow-options",
+   "status": "idea",
+   "title": "Bridge options: choose what is allowed or not",
+   "summary": "A page on the bridge to pick what Ask Claude, phones and the remote may do. Asher asked 2026-11-14; ask what exactly to include."
+  },
+  {
+   "id": "new-logo-on-tv",
+   "status": "test",
+   "title": "New logo on the real TV",
+   "summary": "Look at startup, About, banner and app icon after the next install (APK built, not installed, waiting for Asher's OK)."
   }
  ]
 }
