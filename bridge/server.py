@@ -30,6 +30,7 @@ import taste
 import homeapi
 import imgproxy
 import tvassets
+import adbkeep  # keeps Wireless-debugging TVs on adb port 5555
 from tv import TV, TVUnavailable, intent_to_link
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -2277,7 +2278,8 @@ def make_app():
     async def on_startup(_):
         # Keep references so the loops are never garbage collected.
         app["loops"] = [asyncio.create_task(claude.background_loop()),
-                        asyncio.create_task(history_loop())]
+                        asyncio.create_task(history_loop()),
+                        asyncio.create_task(adbkeep.loop())]
         for tv_id, t in TVS.items():
             t.on_change(lambda tv_id=tv_id: with_tv(tv_id, push_now))
             t.on_change(lambda tv_id=tv_id: with_tv(tv_id, _maybe_refresh_installed))

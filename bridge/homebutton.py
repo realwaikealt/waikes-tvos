@@ -51,6 +51,11 @@ def _run(args, timeout=25):
 
 def _endpoint(adb, ip):
     """Wireless debugging uses a changing port: ask adb which one this TV announces, else the usual 5555."""
+    try:   # adbkeep.py keeps these TVs on the fixed port 5555 once it has reached them
+        if _run([adb, "-s", "%s:5555" % ip, "get-state"], 8).strip() == "device":
+            return "%s:5555" % ip
+    except (OSError, subprocess.SubprocessError):
+        pass
     try:
         out = _run([adb, "mdns", "services"], 15)
     except (OSError, subprocess.SubprocessError):

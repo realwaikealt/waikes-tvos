@@ -119,6 +119,7 @@ async def _one(t, ui_clients):
         "power": "unknown" if on is None else ("on" if on else "off"),
         "app": (t.current_package or None),
         "screen_open": ui_clients.get(t.id, 0) > 0,     # our home screen is open and talking to the bridge
+        "adb_keep": __import__("adbkeep").state.get(t.id),   # fixed-port ADB keeper (Wireless-debugging TVs)
         "link": {**lat, "rating": _rating(lat)},
         "home": home,
     }

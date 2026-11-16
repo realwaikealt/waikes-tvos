@@ -199,7 +199,9 @@ class MainActivity : Activity() {
         }
         // a TV id is letters, digits and dashes; anything else is ignored (it goes into every address the app asks for)
         i.getStringExtra("tv")?.trim()?.let { if (it.isEmpty() || TV_ID.matches(it)) e.putString("tv", it) }
+        if (i.hasExtra("adb_wifi")) e.putBoolean("adb_wifi", i.getBooleanExtra("adb_wifi", false))   // AdbKeeper opt-in
         e.apply()
+        AdbKeeper.ensure(this)
     }
 
     /** "?tv=<id>" (or "&tv=<id>") for this TV, or nothing on the default TV. Every request to the bridge carries it. */

@@ -64,6 +64,7 @@ class ScreenGuard : Service() {
         })
         note(this, "guard started")
         RemoteAppKeys.ensureEnabled(this)
+        AdbKeeper.ensure(this)
         IdleSaver.start(this)
         MessageBanner.start(this)   // notice over other apps when a TV message arrives
     }
