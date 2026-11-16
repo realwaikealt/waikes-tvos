@@ -234,6 +234,16 @@
     openList: function () { openList(false); },
     unread: function () { return unread; }
   };
-  function go() { build(); setTimeout(start, 1500); }
+  function wrapTv(n) {   // the TV's Back key reaches the page through window.tv.back, not as a key press
+    var T = window.tv;
+    if (!T || !T.back) { if (n < 50) setTimeout(function () { wrapTv(n + 1); }, 200); return; }
+    var ob = T.back;
+    T.back = function () {
+      if (view === "list") { closeList(); return; }
+      if (view === "msg") { done(); return; }
+      return ob.apply(this, arguments);
+    };
+  }
+  function go() { build(); wrapTv(0); setTimeout(start, 1500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
