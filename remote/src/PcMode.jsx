@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import * as Ic from './icons.jsx';
 import { tick } from './haptics.js';
 import { request } from './net.js';
+import { withTv } from './api.js';
 
 // PC mode: the phone becomes a touchpad and keyboard for the computer that streams to the TV (Vidbox, Desktop).
-// The block lives in the TV sheet; "Open touchpad" opens the full pad. Everything goes through /api/pc/*.
+// The block lives in the TV sheet; "Open touchpad" opens the full pad. Everything goes through /api/pc/*,
+// always naming the TV: starting or stopping a stream drives that TV over ADB.
 const call = async (method, path, body) => {
-  const r = await request(method, path, body === undefined ? undefined : JSON.stringify(body), 10000);
+  const r = await request(method, withTv(path), body === undefined ? undefined : JSON.stringify(body), 10000);
   let j = {};
   try { j = JSON.parse(r.text); } catch (e) { /* not JSON */ }
   return { status: r.status, ...j };

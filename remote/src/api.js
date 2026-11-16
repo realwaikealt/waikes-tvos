@@ -9,7 +9,9 @@ export class ApiError extends Error {
 // nothing is added to any call, exactly as before more than one TV existed.
 let tvId = null;
 export const setTvId = (id) => { tvId = id || null; };
-const withTv = (path) => (tvId ? `${path}${path.includes('?') ? '&' : '?'}tv=${encodeURIComponent(tvId)}` : path);
+// Exported for the few direct requests outside this file (features, messages, PC mode, the backup link):
+// every request must name the TV, or the bridge acts on its default TV.
+export const withTv = (path) => (tvId ? `${path}${path.includes('?') ? '&' : '?'}tv=${encodeURIComponent(tvId)}` : path);
 
 // Every call gives up in the end, so the app never sits on "Loading" for ever.
 // Ask and play wait longer: Claude thinks first, and waking a TV takes up to 25 s.
@@ -77,15 +79,26 @@ export const api = {
 };
 
 // Live TV state: server-sent events, with a slow poll as the fallback when the stream drops.
-export function subscribeNow(onNow, onReach) {
-  let es; let poll; let retry; let closed = false; let fails = 0;
+export function subscribeNow(onNowIn, onReachIn) {
+  let es; let poll; let retry; let closed = false; let fails = 0; let gen = 0;
+  // Once closed (the phone switched to another TV), an answer still on its way must not reach the app:
+  // it is about the TV this phone no longer drives.
+  const onNow = (d) => { if (!closed) onNowIn(d); };
+  const onReach = (r) => { if (!closed) onReachIn(r); };
   const start = () => {
     if (closed) return;
     clearTimeout(retry);
     es?.close();
+    gen += 1; const mine = gen;   // a newer start() ends any older 2 s loop, even one with a request in flight
     if (typeof EventSource !== 'function' || fails >= 2) {
-      // The live stream does not work here (or keeps dropping): ask for the state every 2 s instead.
-      const tickPoll = () => { if (closed) return; api.now().then((d) => { onReach(true); onNow(d); }).catch((err) => onReach(!(err.status === 0 || err.status === 408))).finally(() => { retry = setTimeout(tickPoll, 2000); }); };
+      // The live stream does not work here (or keeps dropping): ask for the state every 2 s instead
+      // (not while the page is hidden; coming back to the front refreshes straight away).
+      const tickPoll = () => {
+        if (closed || mine !== gen) return;
+        if (document.visibilityState !== 'visible') { retry = setTimeout(tickPoll, 2000); return; }
+        api.now().then((d) => { onReach(true); onNow(d); }).catch((err) => onReach(!(err.status === 0 || err.status === 408)))
+          .finally(() => { if (!closed && mine === gen) retry = setTimeout(tickPoll, 2000); });
+      };
       tickPoll();
       return;
     }
@@ -93,6 +106,7 @@ export function subscribeNow(onNow, onReach) {
     es.addEventListener('now', (e) => { fails = 0; onReach(true); try { onNow(JSON.parse(e.data)); } catch { /* ignore */ } });
     es.onerror = () => {
       es.close(); fails += 1;
+      if (closed || mine !== gen) return;
       api.now().then((d) => { onReach(true); onNow(d); }).catch((err) => onReach(!(err.status === 0 || err.status === 408)));
       // Back off 2, 4, 8 s up to 15 s while the computer is away (it restarts, or the phone is off the Wi-Fi).
       retry = setTimeout(start, Math.min(15000, 1000 * 2 ** fails));
@@ -104,7 +118,7 @@ export function subscribeNow(onNow, onReach) {
   // by itself within seconds of the computer, not on the next 30 s poll.
   let away = 0; let recheck;
   const wake = () => {
-    if (document.visibilityState !== 'visible') return;
+    if (closed || document.visibilityState !== 'visible') return;
     clearTimeout(recheck);
     api.now().then((d) => { away = 0; onReach(true); onNow(d); }).catch((err) => {
       const gone = err.status === 0 || err.status === 408;

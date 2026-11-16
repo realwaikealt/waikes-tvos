@@ -123,7 +123,10 @@ class WebAppActivity : Activity() {
         buildKeyboard()
         setContentView(root)
         hideBars()
-        registerReceiver(remote, IntentFilter(ACTION))
+        // The phone's commands arrive as a broadcast sent through ADB, so the receiver has to be open to other senders.
+        // Android 14 refuses (and the screen crashed) unless that is said out loud.
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(remote, IntentFilter(ACTION), Context.RECEIVER_EXPORTED)
+        else registerReceiver(remote, IntentFilter(ACTION))
 
         if (!Blocklist.isWebScheme(startUrl) || blocklist.isBlocked(startUrl)) {
             web.loadDataWithBaseURL(null, blockedPage(startUrl), "text/html", "utf-8", null)
@@ -198,7 +201,20 @@ class WebAppActivity : Activity() {
                         WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
                     }
                 }
+                // shouldOverrideUrlLoading is never asked about a form that is POSTed, so a page could leave the
+                // site that way. Every page load passes here, so the same "stay on the site" rule is kept here too.
+                if (req.isForMainFrame && Blocklist.isWebScheme(url) && !Blocklist.sameSite(startUrl, url, allowedHosts)) {
+                    count("A redirect to another site was blocked")
+                    return WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(blockedPage(url).toByteArray()))
+                }
                 return null
+            }
+
+            // The page crashed or ran out of memory. Without this the whole app (home screen, screen guard and
+            // remote buttons with it) is killed; close just this screen instead. onDestroy clears the page away.
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                finish()
+                return true
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { view.evaluateJavascript(GUARD_JS, null); inject(view) }
@@ -558,7 +574,11 @@ class WebAppActivity : Activity() {
     private val remote = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             val cmd = i.getStringExtra("cmd") ?: return
-            val text = i.getStringExtra("b64")?.let { String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8) }
+            val text = try {
+                i.getStringExtra("b64")?.let { String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8) }
+            } catch (e: Exception) {
+                return   // not base64: ignore the command rather than crash
+            }
             ui.post { handleRemote(cmd, text) }
         }
     }

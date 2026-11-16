@@ -70,6 +70,19 @@ class BlocklistTest {
         assertFalse(Blocklist.sameSite(home, "https://examplexnet.com/", listOf("example.net")))
     }
 
+    // java.net.URI throws on these, and a host that cannot be read used to mean "not blocked"
+    @Test fun addressesJavaCannotParseAreStillBlocked() {
+        val b = Blocklist(listOf("d  evil.com"))
+        assertTrue(b.isBlocked("https://ads.evil.com/x?a=1|2"))
+        assertTrue(b.isBlocked("https://ads.evil.com/x?a={b}"))
+        assertTrue(b.isBlocked("https://ad_server.evil.com/x.js"))
+        assertTrue(b.isBlocked("https://evil.com:8443/a b"))
+        assertTrue(b.isBlocked("https://user@evil.com/x?q=^"))
+        assertFalse(b.isBlocked("https://good.com/x?next=evil.com|1"))
+        assertEquals("ad_server.evil.com", Blocklist.hostOf("https://ad_server.evil.com/x"))
+        assertFalse(Blocklist.sameSite("https://vidbox.wtf/home", "https://vidbox.wtf@other.com/x?a=|", emptyList()))
+    }
+
     @Test fun onlyWebSchemesLoad() {
         assertTrue(Blocklist.isWebScheme("https://vidbox.wtf/"))
         assertTrue(Blocklist.isWebScheme("HTTP://vidbox.wtf/"))

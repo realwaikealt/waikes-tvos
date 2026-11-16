@@ -524,6 +524,9 @@ html.noscenes, html.noscenes body { background: #000; }
 .fadein { animation: sk-fade var(--d-med) var(--out) backwards; }
 @keyframes sk-in { from { opacity: 0; transform: translateY(0.75rem); } }
 @keyframes sk-fade { from { opacity: 0; } }
+/* endless animations stop while their panel is closed (Ask hidden while it works, a Dev log or Debug left loading):
+   hidden panels are only visibility:hidden, and the weak TV would keep animating them */
+.settings:not(.on) .skel::after, .settings:not(.on) .tdots i, .settings:not(.on) .dbg-skel i { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .skel::after { animation: none; display: none; }
   .reveal > *, .fadein { animation: none; }

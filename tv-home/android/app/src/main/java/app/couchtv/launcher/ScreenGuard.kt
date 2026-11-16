@@ -45,14 +45,14 @@ class ScreenGuard : Service() {
             override fun onReceive(c: Context, i: Intent) {
                 when (i.action) {
                     Intent.ACTION_SCREEN_OFF -> {
-                        record(c, "screen off", topPackage(c))
+                        note(c, "screen off")
                         // a moment later, so the system has finished pausing the app that was open
                         main.postDelayed({ goHome(c, "after screen off") }, 700)
                         main.postDelayed({ goHome(c, "after screen off (again)") }, 4000)
                     }
                     Intent.ACTION_SCREEN_ON -> {
-                        record(c, "screen on", topPackage(c))
-                        main.postDelayed({ record(c, "screen on +3s", topPackage(c)) }, 3000)
+                        note(c, "screen on")
+                        main.postDelayed({ note(c, "screen on +3s") }, 3000)
                     }
                 }
             }
@@ -62,7 +62,7 @@ class ScreenGuard : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
         })
-        record(this, "guard started", topPackage(this))
+        note(this, "guard started")
         RemoteAppKeys.ensureEnabled(this)
         IdleSaver.start(this)
         MessageBanner.start(this)   // notice over other apps when a TV message arrives
@@ -72,6 +72,8 @@ class ScreenGuard : Service() {
 
     override fun onDestroy() {
         receiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        receiver = null
+        main.removeCallbacksAndMessages(null)
         record(this, "guard stopped", "")
         super.onDestroy()
     }
@@ -82,7 +84,7 @@ class ScreenGuard : Service() {
         val n = Notification.Builder(this, CHANNEL)
             .setContentTitle("Asher’s tvOS")
             .setContentText("Keeps the TV from waking itself")
-            .setSmallIcon(R.drawable.icon)
+            .setSmallIcon(R.drawable.ic_stat_guard)   // one colour, as a status icon has to be (Android draws only the shape of a full-colour picture)
             .build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(1, n)
@@ -93,6 +95,15 @@ class ScreenGuard : Service() {
         private const val CHANNEL = "screenguard"
         private const val PREFS = "screenlog"
         private const val KEEP = 60
+        // Finding the app in front reads hours of usage history: too slow for the main thread of the home screen.
+        private val bg = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "tvos-guard-log").apply { isDaemon = true } }
+
+        /** Adds a log line with the app in front, worked out off the main thread. */
+        private fun note(c: Context, what: String) {
+            val app = c.applicationContext
+            val t = System.currentTimeMillis()
+            try { bg.execute { record(app, what, topPackage(app), t) } } catch (_: Exception) {}
+        }
 
         fun start(c: Context) {
             try { c.startForegroundService(Intent(c, ScreenGuard::class.java)) }
@@ -131,12 +142,12 @@ class ScreenGuard : Service() {
         } catch (_: Exception) { "?" }
 
         @Synchronized
-        fun record(c: Context, what: String, detail: String) {
+        fun record(c: Context, what: String, detail: String, at: Long = System.currentTimeMillis()) {
             Log.i(TAG, "$what $detail")
             try {
                 val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 val a = JSONArray(p.getString("log", "[]"))
-                a.put(JSONObject().put("t", System.currentTimeMillis()).put("e", what).put("d", detail))
+                a.put(JSONObject().put("t", at).put("e", what).put("d", detail))
                 val out = JSONArray()
                 for (i in maxOf(0, a.length() - KEEP) until a.length()) out.put(a.get(i))
                 p.edit().putString("log", out.toString()).apply()

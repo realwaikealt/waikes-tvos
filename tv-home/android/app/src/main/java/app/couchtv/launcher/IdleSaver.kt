@@ -46,11 +46,12 @@ object IdleSaver {
     }
 
     private fun check(c: Context) {
+        val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
+        // Screen off: nothing to read or do, and standby is not "a quiet spell" (else the saver came up seconds after power-on).
+        if (!pm.isInteractive) { last = SystemClock.elapsedRealtime(); return }
         if (fired) return
         val m = minutes(c)
         if (m <= 0 || !featureOn(c)) return
-        val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (!pm.isInteractive) return
         if ((c.getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive) { last = SystemClock.elapsedRealtime(); return }
         if (SystemClock.elapsedRealtime() - last < m * 60_000L) return
         fired = true

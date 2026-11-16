@@ -101,7 +101,7 @@ def routes(r, S=None):
             data = await request.json()
         except ValueError:
             return web.json_response({"ok": False, "error": "Send JSON like {\"id\": \"devlog\", \"on\": false}."}, status=400)
-        fid = data.get("id")
+        fid = data.get("id") if isinstance(data, dict) else None
         if fid not in _IDS:
             return web.json_response({"ok": False, "error": "Unknown feature."}, status=404)
         set_on(fid, bool(data.get("on")))

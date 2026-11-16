@@ -42,10 +42,20 @@ class Blocklist(lines: List<String>) {
     }
 
     companion object {
-        fun hostOf(url: String): String? = try {
-            URI(url.trim()).host?.lowercase()?.trimEnd('.')
-        } catch (e: Exception) {
-            null
+        fun hostOf(url: String): String? {
+            val u = url.trim()
+            try {
+                URI(u).host?.let { return it.lowercase().trimEnd('.') }
+            } catch (e: Exception) {
+                // read by hand below
+            }
+            // java.net.URI refuses addresses a browser loads happily (| { } ^ or a space after the host, _ in the
+            // host), and a host we cannot read is a host we cannot block. So read it the plain way.
+            val at = u.indexOf("://")
+            if (at <= 0) return null
+            val authority = u.substring(at + 3).takeWhile { it != '/' && it != '?' && it != '#' && it != '\\' }.substringAfterLast('@')
+            val host = if (authority.startsWith("[")) authority.substringBefore(']') + "]" else authority.substringBefore(':')
+            return host.lowercase().trimEnd('.').ifEmpty { null }
         }
 
         // Second-level public suffixes that make the "registrable" part three labels (co.uk, com.au ...).

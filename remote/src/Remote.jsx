@@ -83,27 +83,6 @@ export function TopBar({ people, tvName, who, setWho, tv, appInfo, reach, sleepL
   );
 }
 
-// Everyday shortcuts, one tap each, in a row under the pad. Sleep shows the time left on its tile.
-export function QuickActions({ sleepLeft, onSleep, onKey, onPicture, disabled }) {
-  const items = [
-    { k: 'sleep', label: sleepLeft ? sleepLeft : 'Sleep', icon: <Ic.Moon size={22} />, on: Boolean(sleepLeft), run: onSleep, aria: sleepLeft ? `Sleep timer, ${sleepLeft} left. Change` : 'Sleep timer' },
-    { k: 'input', label: 'Input', icon: <Ic.Input size={22} />, run: () => onKey('input') },
-    { k: 'captions', label: 'Subtitles', icon: <Ic.Captions size={22} />, run: () => onKey('captions') },
-    { k: 'picture', label: 'Picture', icon: <Ic.Sparkle size={22} />, run: onPicture },
-    { k: 'settings', label: 'Settings', icon: <Ic.Gear size={22} />, run: () => onKey('settings') },
-  ];
-  return (
-    <div className="quick" role="group" aria-label="Quick actions">
-      {items.map((i) => (
-        <button key={i.k} className={`qa glass ${i.on ? 'on' : ''}`} disabled={disabled} aria-label={i.aria || i.label}
-          onClick={() => { tick(); i.run(); }}>
-          {i.icon}<span>{i.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 // "7 min in", never a bare 7:38 that reads as the time of day.
 const minsIn = (ms) => (ms < 60000 ? 'Just started' : `${Math.floor(ms / 60000)} min in`);
 
@@ -215,10 +194,12 @@ export function Pad({ onKey, offState, wakeError, onWake, onRetry, tvName, onLiv
   const g = useRef(null);
   const [lit, setLit] = useState(null);
   const [spot, setSpot] = useState(null);
+  const litT = useRef(0);
   const disabled = Boolean(offState);
-  useEffect(() => () => stopTimers(g.current), []);
+  useEffect(() => () => { stopTimers(g.current); clearTimeout(litT.current); }, []);
 
-  const flash = (dir) => { setLit(dir); clearTimeout(flash.t); flash.t = setTimeout(() => setLit(null), 140); };
+  // The timer lives in a ref: a new `flash` is made on every render, so a property on it was lost.
+  const flash = (dir) => { setLit(dir); clearTimeout(litT.current); litT.current = setTimeout(() => setLit(null), 140); };
   const send = (dir) => { onKey(dir); flash(dir); };
 
   const down = (e) => {

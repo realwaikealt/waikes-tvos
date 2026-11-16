@@ -288,6 +288,11 @@ async def h_install(request):
     data = await S.body(request)
     if not (data.get("name") or data.get("package")):
         raise S.ApiError(400, "name is required")
+    # The package goes into an adb shell line (market://details?id=...): only a real package name.
+    if data.get("package") and not (isinstance(data["package"], str) and S.PACKAGE_RE.fullmatch(data["package"])):
+        raise S.ApiError(400, "package must be an Android package name")
+    if data.get("name") is not None and not isinstance(data.get("name"), str):
+        raise S.ApiError(400, "name must be text")
     result = await install_app(data.get("name"), data.get("package"))
     S.record_action(request, "install_app", {"name": data.get("name") or data.get("package")},
                     bool(result.get("installed")))
@@ -802,7 +807,12 @@ async def h_screen_small(request):
     X-Screen-Black: 1 when the picture is all black (Netflix and other protected video)."""
     from aiohttp import web
     png = await S.tv.screenshot()
-    black = "0"
+    data, kind, black = await asyncio.to_thread(_shrink_screen, png)   # PNG decode + JPEG encode: not on the loop
+    return web.Response(body=data, content_type=kind,
+                        headers={"Cache-Control": "no-store", "X-Screen-Black": black})
+
+
+def _shrink_screen(png):
     try:
         import io
         from PIL import Image
@@ -812,11 +822,9 @@ async def h_screen_small(request):
         img.thumbnail((960, 540))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=70)
-        data, kind = buf.getvalue(), "image/jpeg"
+        return buf.getvalue(), "image/jpeg", black
     except ImportError:
-        data, kind = png, "image/png"
-    return web.Response(body=data, content_type=kind,
-                        headers={"Cache-Control": "no-store", "X-Screen-Black": black})
+        return png, "image/png", "0"
 
 
 def routes(r):

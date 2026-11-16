@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import * as Ic from './icons.jsx';
 import { usePushUp } from './gestures.js';
 import { tick } from './haptics.js';
-import { api } from './api.js';
+import { api, withTv } from './api.js';
 import { logoFor } from './appLogos.js';
 import { WebAppsBlock } from './WebApps.jsx';
 import { WallpaperBlock } from './Wallpapers.jsx';
@@ -54,7 +54,7 @@ const loadThread = () => {
 const saveThread = (items) => { try { sessionStorage.setItem(THREAD_KEY, JSON.stringify({ at: Date.now(), items })); } catch { /* private mode */ } };
 const friendly = (msg) => (msg === 'Can’t reach the bridge' ? 'Can’t reach the TV. Is your phone on the home Wi-Fi?' : msg);
 
-export const AskSheet = forwardRef(function AskSheet({ open, onClose, recs, onAsk, onDone }, inputRef) {
+export const AskSheet = forwardRef(function AskSheet({ open, onClose, recs, onAsk, tvId }, inputRef) {
   const [text, setText] = useState('');
   const [thread, setThread] = useState(loadThread);
   const [secs, setSecs] = useState(0);
@@ -78,6 +78,14 @@ export const AskSheet = forwardRef(function AskSheet({ open, onClose, recs, onAs
   useEffect(() => () => { cancelAuto(); clearTimeout(closeT.current); }, []);
 
   useEffect(() => { saveThread(thread); }, [thread]);
+  // Another TV: the chat (and its quick replies such as "Yes, play it") was about the last TV, so start fresh
+  // and drop any answer still on its way.
+  const chatTv = useRef(tvId);
+  useEffect(() => {
+    if (chatTv.current === tvId) return;
+    chatTv.current = tvId;
+    chat.current += 1; cancelAuto(); burst.current = false; setThread([]);
+  }, [tvId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     clearTimeout(closeT.current);
     cancelAuto(); burst.current = false;
@@ -409,7 +417,7 @@ function BackupBlock({ open }) {
       <h3><Ic.Download size={16} /> Backup</h3>
       <div className="arrange-pair">
         <button className="pill glass arrange-open" disabled={busy} onClick={() => { tick(); setSure(false); run(api.backupNow, (j) => `Saved on the computer: ${j.name}`); }}>Back up now</button>
-        <a className="pill glass arrange-open" href="/api/backup" download>Download copy</a>
+        <a className="pill glass arrange-open" href={withTv('/api/backup')} download>Download copy</a>
       </div>
       <div className="arrange-pair">
         <button className="pill glass arrange-open" disabled={busy} onClick={() => {
@@ -460,7 +468,7 @@ function AboutBlock() {
   );
 }
 
-// Restart: the home screen on its own, or the whole TV (asks twice, then follows the bridge until the TV is back).
+// Web app controls: buttons for the website open on the TV (Vidbox and others).
 function WebAppControls() {
   const [msg, setMsg] = useState('');
   const send = (cmd, label) => { tick(); api.webapp(cmd).then(() => setMsg(label || '')).catch((e) => setMsg(e.message || 'No web app is open on the TV')); };
@@ -489,24 +497,31 @@ function WebAppControls() {
   );
 }
 
-
+// Restart: the home screen on its own, or the whole TV (asks twice, then follows the bridge until the TV is back).
 function RestartBlock({ open }) {
   const [msg, setMsg] = useState('');
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const timer = useRef(null);
-  useEffect(() => { if (!open) { setSure(false); setMsg(''); clearTimeout(timer.current); } }, [open]);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const follow = () => {
+  // Bumped when the sheet closes (or this unmounts): a reply still on its way must not start following again,
+  // or the phone would keep asking (about whichever TV it drives by then) after the sheet is gone.
+  const run = useRef(0);
+  useEffect(() => { if (!open) { run.current += 1; setSure(false); setMsg(''); setBusy(false); clearTimeout(timer.current); } }, [open]);
+  useEffect(() => () => { run.current += 1; clearTimeout(timer.current); }, []);
+  const follow = (n) => {
+    if (n !== run.current) return;
     api.restartState().then((j) => {
+      if (n !== run.current) return;
       const r = j.restart || {};
-      if (r.phase === 'working') { setMsg(r.detail || 'Working…'); timer.current = setTimeout(follow, 3000); return; }
+      if (r.phase === 'working') { setMsg(r.detail || 'Working…'); timer.current = setTimeout(() => follow(n), 3000); return; }
       setBusy(false); setMsg(r.detail || (r.phase === 'failed' ? 'That did not work.' : 'Done.'));
-    }).catch(() => { timer.current = setTimeout(follow, 4000); });
+    }).catch(() => { if (n === run.current) timer.current = setTimeout(() => follow(n), 4000); });
   };
   const go = (what) => {
+    const n = ++run.current;
     setBusy(true); setSure(false); setMsg(what === 'reboot' ? 'Rebooting the TV. About a minute…' : 'Restarting the home screen…');
-    api.restart(what).then(() => { timer.current = setTimeout(follow, 2500); }).catch((e) => { setBusy(false); setMsg(e.message || 'Something went wrong'); });
+    api.restart(what).then(() => { if (n === run.current) timer.current = setTimeout(() => follow(n), 2500); })
+      .catch((e) => { if (n === run.current) { setBusy(false); setMsg(e.message || 'Something went wrong'); } });
   };
   return (
     <section className="more-block group restart-block">
@@ -532,7 +547,7 @@ export const MoreSheet = forwardRef(function MoreSheet({ open, onClose, sleepEnd
   const endsAt = sleepEnds ? new Date(sleepEnds) : null;
   const left = endsAt ? Math.max(0, Math.round((endsAt - Date.now()) / 60000)) : 0;
   const thisTv = tvs?.find((t) => t.id === tvId);
-  const feat = useFeatures(open);
+  const feat = useFeatures(open, tvId);
   const fon = (id) => feat.on[id] !== false;
   return (
     <Sheet ref={setRefs} open={open} onClose={onClose} title={thisTv?.name ? `${thisTv.name} TV` : 'TV'} fromTop closeDrag={closeDrag} className="more-sheet">

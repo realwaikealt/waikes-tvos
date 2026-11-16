@@ -164,12 +164,14 @@ WHO_FILE = os.path.join(DATA, "who.json")
 
 
 def current_who():
-    """Who is on the couch now (set from the TV home or the phone). None means not said."""
-    return _read(WHO_FILE, {}).get("who")
+    """Who is on the couch now at this TV (set from the TV home or the phone). None means not said.
+    Per TV like the people list (who.json for the default TV, who.<tv>.json for another)."""
+    data = _read(per_tv(WHO_FILE), {})
+    return data.get("who") if isinstance(data, dict) else None
 
 
 def save_who(who):
-    _write(WHO_FILE, {"who": who})
+    _write(per_tv(WHO_FILE), {"who": who})
 
 
 def _sleeps():

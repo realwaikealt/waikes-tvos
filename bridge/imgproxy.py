@@ -9,7 +9,7 @@ import io
 import ipaddress
 import os
 import socket
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import aiohttp
 from aiohttp import web
@@ -47,17 +47,31 @@ async def _build(url, w, path):
     loop = asyncio.get_running_loop()
     if u.scheme not in ("http", "https") or not u.hostname or not await loop.run_in_executor(None, _public, u.hostname):
         raise web.HTTPForbidden(text="not a public picture address")
+    raw = None
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as s:
-        async with s.get(url, max_redirects=3) as r:
-            if r.status != 200:
-                raise web.HTTPBadGateway(text=f"picture host said {r.status}")
-            parts, got = [], 0
-            async for chunk in r.content.iter_chunked(65536):   # read() alone returns just the first chunk
-                parts.append(chunk)
-                got += len(chunk)
-                if got > 12_000_000:
-                    raise web.HTTPRequestEntityTooLarge(max_size=12_000_000, actual_size=got)
-            raw = b"".join(parts)
+        # Redirects are followed by hand (at most 3) so every hop is checked to be public too:
+        # aiohttp's own redirects would let a public address bounce the request onto the home network.
+        for hop in range(4):
+            async with s.get(url, allow_redirects=False) as r:
+                if r.status in (301, 302, 303, 307, 308) and r.headers.get("Location"):
+                    if hop == 3:
+                        raise web.HTTPBadGateway(text="too many redirects")
+                    url = urljoin(url, r.headers["Location"])
+                    u = urlparse(url)
+                    if u.scheme not in ("http", "https") or not u.hostname or \
+                            not await loop.run_in_executor(None, _public, u.hostname):
+                        raise web.HTTPForbidden(text="not a public picture address")
+                    continue
+                if r.status != 200:
+                    raise web.HTTPBadGateway(text=f"picture host said {r.status}")
+                parts, got = [], 0
+                async for chunk in r.content.iter_chunked(65536):   # read() alone returns just the first chunk
+                    parts.append(chunk)
+                    got += len(chunk)
+                    if got > 12_000_000:
+                        raise web.HTTPRequestEntityTooLarge(max_size=12_000_000, actual_size=got)
+                raw = b"".join(parts)
+                break
     data = await loop.run_in_executor(None, _shrink, raw, w)
     os.makedirs(_DIR, exist_ok=True)
     tmp = path + ".tmp"

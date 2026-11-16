@@ -156,7 +156,14 @@ html.booting .top,html.booting .shelf,html.booting .grid,html.booting .scenes{an
 </div>
 
 <script src="perf.js"></script>
-<script src="config.js"></script>
+<!-- config.js is per TV: the live page asks the bridge for its own TV's copy (?tv= from this page's address); the saved
+     offline copy (offline=1 or the launcher's .invalid host) keeps the plain file packed next to it. document.write keeps
+     it a blocking script, so it is still read before app.js. -->
+<script>(function () {
+  var t = (location.search.match(/[?&]tv=([a-z-]+)/) || [])[1] || "";
+  var live = t && /^https?:$/.test(location.protocol) && !/\.invalid$/.test(location.hostname) && !/[?&]offline=1/.test(location.search);
+  document.write('<script src="config.js' + (live ? "?tv=" + t : "") + '"><\/script>');
+})();</script>
 <script src="home-prime.js"></script>
 <script src="arrange-rules.js"></script>
 <script src="arrange.js"></script>

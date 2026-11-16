@@ -745,6 +745,27 @@
    "details": [
     "Old logo files are kept in archive/old-logo-2026-11. The TV app is built but not installed yet, so the TV keeps the old icon until you say."
    ]
+  },
+  {
+   "id": "20261115-01",
+   "date": "2026-11-15",
+   "time": "22:24",
+   "version": "1.0.42",
+   "type": "fixed",
+   "title": "Back button now closes the Messages list",
+   "summary": "On the real TV the Back key did nothing in the Messages list, so you could get stuck there. Back now closes it, and closes a message too."
+  },
+  {
+   "id": "20261115-02",
+   "date": "2026-11-15",
+   "time": "22:43",
+   "version": "1.0.42",
+   "type": "fixed",
+   "title": "Big bug-fix pass on everything",
+   "summary": "Went through the bridge, TV home screen, phone remote and TV app and fixed about 55 bugs. The biggest: Asher's TV no longer gets the Butler TV's messages, switches, people or settings, the update message stops coming back, and Back or Home can never leave you stuck.",
+   "details": [
+    "Also: web apps no longer crash on Asher's TV, the screensaver waits properly after turning the TV on, less wasted work when nothing is happening, safer handling of app names and web addresses. Installed on Asher's TV only."
+   ]
   }
  ],
  "board": [

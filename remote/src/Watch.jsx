@@ -21,7 +21,7 @@ function Poster({ show, sub, onPlay, dim }) {
   );
 }
 
-export function Watch({ pull, people, who, recs, cont: contIn, apps, screens, serviceName, onPlay, onLaunch, onScreen, wide }) {
+export function Watch({ pull, tvId, people, who, recs, cont: contIn, apps, screens, serviceName, onPlay, onLaunch, onScreen, wide }) {
   const cont = contIn || [];
   const picks = (recs?.picks || []).filter((s) => s.playable !== false);
   const ready = (screens || []).filter((s) => s.ready);
@@ -45,7 +45,7 @@ export function Watch({ pull, people, who, recs, cont: contIn, apps, screens, se
 
       <section>
         <h3>Apps</h3>
-        <AppShelf onLaunch={onLaunch} fallback={<>
+        <AppShelf tvId={tvId} onLaunch={onLaunch} fallback={<>
         {apps === null && <div className="apps" aria-busy="true" aria-label="Loading">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <div key={i} className="app-tile"><span className="app-icon skeleton" /><span className="app-label skeleton sk-line short" /></div>)}</div>}
         {apps === false && <p className="empty">Couldn’t load the apps just now. Open Watch again in a moment.</p>}
         <div className="apps">

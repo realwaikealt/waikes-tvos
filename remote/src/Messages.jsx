@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import * as Ic from './icons.jsx';
 import { tick } from './haptics.js';
 import { request } from './net.js';
+import { withTv } from './api.js';
 
 // Messages: the "work finished" notes Claude leaves for the TV (and here). Lives in the TV sheet.
-const get = async (path) => JSON.parse((await request('GET', path, undefined, 8000)).text);
-const post = async (path, body) => JSON.parse((await request('POST', path, JSON.stringify(body), 8000)).text);
+const get = async (path) => JSON.parse((await request('GET', withTv(path), undefined, 8000)).text);
+const post = async (path, body) => JSON.parse((await request('POST', withTv(path), JSON.stringify(body), 8000)).text);
 
 const niceTime = (m) => {
   const d = new Date(m.time || (m.ts || 0) * 1000);

@@ -296,7 +296,7 @@ main.single { display: flex; flex-direction: column; padding-left: var(--sa-l); 
 .sheet .glass { background: rgba(255, 255, 255, 0.1); border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .sheet button.glass:active { background: rgba(255, 255, 255, 0.2); }
 .ask-field.is-hidden { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; padding: 0; border: 0; }
-.ask-field input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 17px; }
+.ask-field input { flex: 1; min-width: 0; align-self: stretch; background: none; border: 0; outline: 0; font-size: 17px; }   /* full height: a tap anywhere on the field focuses it */
 .ask-field .solid.listening { background: var(--err); color: #fff; }
 .tip { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin: 10px 4px 0; }
 .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -515,10 +515,10 @@ main.single { display: flex; flex-direction: column; padding-left: var(--sa-l); 
 }
 
 /* Press feedback: scale down on touch-down, spring back on release. */
-.round, .chip, .pill, .tile, .qa, .tabbar button, .seg button, .row-btn, .app-tile, .poster, .ask {
+.round, .chip, .pill, .tile, .tabbar button, .seg button, .row-btn, .app-tile, .poster, .ask {
   transition: transform 0.32s var(--spring), background 0.2s var(--ease), color 0.2s;
 }
-.round:active, .chip:active, .pill:active, .tile:active, .qa:active, .tabbar button:active, .row-btn:active, .app-tile:active, .poster:active {
+.round:active, .chip:active, .pill:active, .tile:active, .tabbar button:active, .row-btn:active, .app-tile:active, .poster:active {
   transform: scale(0.94); transition-duration: 0.07s;
 }
 .tabbar button:active { transform: scale(0.9); }
@@ -538,14 +538,6 @@ main.single { display: flex; flex-direction: column; padding-left: var(--sa-l); 
 .sleep-chip { flex: none; height: 32px; padding: 0 10px; border-radius: 16px; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .who-seg { width: 100%; padding: 3px; border-radius: 24px; }
 .who-seg button { flex: 1; min-width: 0; height: 40px; border-radius: 21px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Quick actions */
-.quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
-.qa { min-height: 60px; padding: 8px 2px 7px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ink); }
-.qa span { font-size: 12px; font-weight: 600; letter-spacing: 0.005em; color: var(--ink-2); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.qa.on { background: rgba(255, 255, 255, 0.22); }
-.qa.on span { color: var(--ink); }
-.app.is-off .quick { opacity: 0.4; pointer-events: none; }
 
 /* Bottom tab bar: Remote, Watch, Ask, TV. The thumb rides the page scroll across the first two. */
 .dock { padding: 6px var(--side) calc(var(--sa-b) + 8px); gap: 0; }
@@ -657,7 +649,7 @@ button, a, .poster, .app-tile { -webkit-user-select: none; user-select: none; -w
 @media (min-width: 700px) and (min-height: 800px) { .pad { max-height: 520px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .pad .chev, .pad .ring, .round, .chip, .pill, .tile, .qa, .tabbar button, .row-btn, .app-tile, .poster, .ask { transform: none !important; transition-duration: 0.01ms !important; }
+  .pad .chev, .pad .ring, .round, .chip, .pill, .tile, .tabbar button, .row-btn, .app-tile, .poster, .ask { transform: none !important; transition-duration: 0.01ms !important; }
   .dot.warn, .scrub-state.playing::before, .dots i { animation: none; }
 }
 

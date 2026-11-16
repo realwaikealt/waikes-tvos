@@ -83,7 +83,12 @@ def serve(folder, request, rel):
     if os.path.exists(os.path.join(_HERE, "data", "tvassets.off")):   # A/B switch for measuring
         return None
     target = os.path.normpath(os.path.join(folder, rel))
-    if not target.startswith(os.path.normpath(folder)) or not os.path.isfile(target):
+    base = os.path.normcase(os.path.abspath(folder))
+    try:   # folder or below it (a plain startswith also matched a sibling like web-old for web)
+        inside = os.path.commonpath([base, os.path.normcase(os.path.abspath(target))]) == base
+    except ValueError:
+        inside = False
+    if not inside or not os.path.isfile(target):
         return None
     dev = "dev" in request.query
     _, raw, gz, etag, ctype = _load(target, dev)

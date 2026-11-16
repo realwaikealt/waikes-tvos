@@ -167,6 +167,19 @@ def _env(extra=None):
     return env
 
 
+async def _kill(proc):
+    """Stop a claude process and reap it (a killed process that is never waited for stays a zombie
+    and keeps its pipes open)."""
+    try:
+        proc.kill()
+    except ProcessLookupError:
+        pass
+    try:
+        await asyncio.wait_for(asyncio.shield(proc.wait()), 5)
+    except (asyncio.TimeoutError, asyncio.CancelledError, Exception):  # noqa: BLE001 - best effort
+        pass
+
+
 async def run_claude(prompt, system=None, mcp_config=None, timeout=ASK_TIMEOUT):
     os.makedirs(WORKDIR, exist_ok=True)
     args = [CLAUDE, "-p", prompt, "--model", MODEL, "--output-format", "json",
@@ -184,15 +197,16 @@ async def run_claude(prompt, system=None, mcp_config=None, timeout=ASK_TIMEOUT):
     try:
         out, err = await asyncio.wait_for(proc.communicate(), timeout)
     except asyncio.TimeoutError:
-        proc.kill()
+        await _kill(proc)
         raise RuntimeError("Claude took too long")
+    except asyncio.CancelledError:
+        await _kill(proc)
+        raise
     text = out.decode(errors="replace").strip()
     try:
         data = json.loads(text)
     except json.JSONDecodeError:
         raise RuntimeError((err.decode(errors="replace").strip() or text)[:200] or "Claude failed")
-    if data.get("subtype") == "error_max_turns":
-        raise RuntimeError("I ran out of steps before finishing")
     if data.get("subtype") == "error_max_turns":
         raise RuntimeError("I ran out of steps before finishing")
     if data.get("is_error"):
@@ -254,6 +268,8 @@ async def run_claude_stream(prompt, system, mcp_config, on_text, timeout=ASK_TIM
         *args, cwd=WORKDIR, env=_env(), stdin=asyncio.subprocess.DEVNULL, limit=32 * 1024 * 1024,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     state = {"buf": "", "tool": False, "final": None, "calls": 0, "last": None, "run": 0, "stuck": None}
+    # Read stderr all along: a full stderr pipe would block claude while we only read stdout.
+    err_task = asyncio.ensure_future(proc.stderr.read())
 
     def note_call(name, inp):
         sig = (name, json.dumps(inp, sort_keys=True, default=str))
@@ -310,17 +326,25 @@ async def run_claude_stream(prompt, system, mcp_config, on_text, timeout=ASK_TIM
         await asyncio.wait_for(read(), timeout)
         await asyncio.wait_for(proc.wait(), 10)
     except asyncio.TimeoutError:
-        proc.kill()
+        await _kill(proc)
+        err_task.cancel()
         raise RuntimeError("Claude took too long")
     except asyncio.CancelledError:
-        proc.kill()
+        await _kill(proc)
+        err_task.cancel()
         raise
     if state["stuck"]:
+        err_task.cancel()
+        await _kill(proc)
         raise Stuck(state["stuck"])
     data = state["final"]
     if not data:
-        err = (await proc.stderr.read()).decode(errors="replace").strip()
+        try:
+            err = (await asyncio.wait_for(err_task, 5)).decode(errors="replace").strip()
+        except (asyncio.TimeoutError, OSError):
+            err = ""
         raise RuntimeError(err[:200] or "Claude failed")
+    err_task.cancel()
     if data.get("subtype") == "error_max_turns":
         raise Stuck("I ran out of steps before finishing")
     if data.get("is_error"):

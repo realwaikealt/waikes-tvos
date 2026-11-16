@@ -53,6 +53,7 @@ class MainActivity : Activity() {
 
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
+    private val warm = Executors.newSingleThreadExecutor()   // app labels and banners: slow, so never in the way of looking for the bridge
     private val banners = ConcurrentHashMap<String, ByteArray>()
     private val icons = ConcurrentHashMap<String, ByteArray>()
     private val webApps = ConcurrentHashMap<String, Triple<String, Int, String>>()   // id -> name, colour, letter
@@ -69,6 +70,12 @@ class MainActivity : Activity() {
     private var resumed = false
     private var airpods: AirPodsWatcher? = null   // AirPods pop-up and Bluetooth audio (AirPodsWatcher.kt)
     private val retry = Runnable { if (!pageReady || offline) connect() }
+    private var netCallback: android.net.ConnectivityManager.NetworkCallback? = null
+
+    /** Background work; quietly dropped once the screen has been destroyed. */
+    private fun bg(pool: java.util.concurrent.ExecutorService, work: () -> Unit) {
+        try { pool.execute { work() } } catch (e: java.util.concurrent.RejectedExecutionException) {}
+    }
 
     private val prefs by lazy { getSharedPreferences("home", MODE_PRIVATE) }
 
@@ -84,19 +91,23 @@ class MainActivity : Activity() {
         splash = buildSplash()
         splashT0 = android.os.SystemClock.uptimeMillis()
         root.addView(splash, MATCH)
-        (splashMark?.drawable as? android.graphics.drawable.Animatable)?.start()
         registerReceiver(wakeReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
         main.postDelayed({ hideSplash() }, SLOW_MS + 500)   // never stuck on the logo
         hideSystemBars()
         intent?.let { readExtras(it) }
-        io.execute { warmApps() }
+        bg(warm) { warmApps() }
         // At power-on the page is often asked for before Wi-Fi is up: try again the moment it is.
-        getSystemService(android.net.ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
-            object : android.net.ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: android.net.Network) {
-                    main.post { if (loadFailed || offline) connect() }
-                }
-            })
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                main.post { if (!isDestroyed && (loadFailed || offline)) connect() }
+            }
+        }
+        try {
+            getSystemService(android.net.ConnectivityManager::class.java)?.registerDefaultNetworkCallback(cb)
+            netCallback = cb
+        } catch (e: Exception) {
+            // no callback: the retry timer still finds the bridge
+        }
         // Load the last bridge that worked straight away; only probe the others if it fails.
         val saved = prefs.getString("bridge", null)
         if (saved != null) showWeb(saved) else connect()
@@ -132,11 +143,11 @@ class MainActivity : Activity() {
             js("window.tv && tv.resume()")
             // the computer may have gone off while the page was open: then the saved copy takes over
             val base = prefs.getString("bridge", null)
-            if (base != null && hasOffline()) io.execute {
+            if (base != null && hasOffline()) bg(io) {
                 if (!reachable(base)) main.post { if (resumed && !offline) { showOffline(); later(OFFLINE_RETRY_MS) } }
             }
         } else if (offline || fallback != null) connect()
-        io.execute { warmApps() }
+        bg(warm) { warmApps() }
     }
 
     override fun onPause() {
@@ -160,7 +171,7 @@ class MainActivity : Activity() {
         }
         // The home screen never exits on BACK; the page decides what BACK means.
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP && pageReady) js("window.tv && tv.back()")
+            if (event.action == KeyEvent.ACTION_UP) pageBack()
             return true
         }
         return super.dispatchKeyEvent(event)
@@ -174,7 +185,8 @@ class MainActivity : Activity() {
     private fun readExtras(i: Intent) {
         val e = prefs.edit()
         i.getStringExtra("bridge")?.trim()?.let {
-            if (it.isEmpty() || it == "none") e.remove("bridge") else e.putString("bridge", it.trimEnd('/'))
+            if (it.isEmpty() || it == "none") e.remove("bridge")
+            else if (Blocklist.isWebScheme(it)) e.putString("bridge", it.trimEnd('/'))   // an address only: never javascript: or file:
         }
         i.getStringExtra("config_b64")?.let {
             try {
@@ -185,8 +197,15 @@ class MainActivity : Activity() {
                 // a broken value keeps the settings the app already had
             }
         }
-        i.getStringExtra("tv")?.let { e.putString("tv", it) }
+        // a TV id is letters, digits and dashes; anything else is ignored (it goes into every address the app asks for)
+        i.getStringExtra("tv")?.trim()?.let { if (it.isEmpty() || TV_ID.matches(it)) e.putString("tv", it) }
         e.apply()
+    }
+
+    /** "?tv=<id>" (or "&tv=<id>") for this TV, or nothing on the default TV. Every request to the bridge carries it. */
+    private fun tvQuery(first: Boolean = true): String {
+        val tv = prefs.getString("tv", null)
+        return if (tv.isNullOrEmpty()) "" else (if (first) "?" else "&") + "tv=" + android.net.Uri.encode(tv)
     }
 
     // ---------------------------------------------------------------- finding the bridge
@@ -203,17 +222,18 @@ class MainActivity : Activity() {
         probing = true
         val saved = prefs.getString("bridge", null)
         val candidates = (listOfNotNull(saved) + BuildConfig.BRIDGES).distinct()
-        io.execute {
+        bg(io) {
             val found = candidates.firstOrNull { reachable(it) }
             main.post {
                 probing = false
+                if (isDestroyed) return@post
                 if (found != null) {
                     prefs.edit().putString("bridge", found).apply()
                     // back from the saved copy only while the home is on screen, never during a show
                     if (offline && !resumed) return@post
                     showWeb(found)
                 } else if (hasOffline()) {
-                    if (!offline) showOffline()
+                    if (!offline || web == null) showOffline()   // web == null: the page crashed while the saved copy was showing
                     later(OFFLINE_RETRY_MS)
                 } else {
                     showFallback()
@@ -246,8 +266,7 @@ class MainActivity : Activity() {
         loadFailed = false
         offline = false
         pageReady = false
-        val tv = prefs.getString("tv", null)
-        w.loadUrl(if (tv.isNullOrEmpty()) "$base/tv/" else "$base/tv/?tv=$tv")
+        w.loadUrl("$base/tv/" + tvQuery())
         // Never a blank screen: if the page is slow, show the app grid until it arrives.
         main.postDelayed({ if (!pageReady) showFallback() }, SLOW_MS)
     }
@@ -269,12 +288,13 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 if (!loadFailed && url.startsWith("http")) {
                     pageReady = true
+                    backMisses = 0
                     main.postDelayed({ hideSplash() }, 350)   // let the page paint its own loader first
                     removeFallback()
                     view.visibility = View.VISIBLE
                     view.requestFocus()
                     // the live page is up: bring the saved copy up to date if the page changed
-                    if (!offline) prefs.getString("bridge", null)?.let { b -> io.execute { syncOffline(b) } }
+                    if (!offline) prefs.getString("bridge", null)?.let { b -> bg(io) { syncOffline(b) } }
                 }
             }
 
@@ -304,9 +324,8 @@ class MainActivity : Activity() {
                 // The page crashed or was killed for memory. Drop it and start again.
                 root.removeView(view)
                 view.destroy()
-                web = null
-                pageReady = false
-                connect()
+                if (web === view) { web = null; pageReady = false }
+                if (!isDestroyed && web == null) connect()
                 return true
             }
         }
@@ -347,15 +366,14 @@ class MainActivity : Activity() {
         val w = web ?: makeWebView().also { web = it; root.addView(it, 0, MATCH) }
         loadFailed = false
         offline = true
-        val tv = prefs.getString("tv", null)
-        w.loadUrl("http://$OFFLINE_HOST/tv/index.html?offline=1" + (if (alone()) "&alone=1" else "") +
-            if (tv.isNullOrEmpty()) "" else "&tv=$tv")
+        w.loadUrl("http://$OFFLINE_HOST/tv/index.html?offline=1" + (if (alone()) "&alone=1" else "") + tvQuery(false))
     }
 
     /** Copies the bridge's home page files when they changed (the bridge's fingerprint says so). */
     private fun syncOffline(base: String) {
         try {
-            val m = JSONObject(fetchText("$base/tv/manifest.json"))
+            // with this TV's id: the copy's settings (people, features, web apps) are per TV
+            val m = JSONObject(fetchText("$base/tv/manifest.json" + tvQuery()))
             val version = m.getString("version")
             if (version == prefs.getString("offline_version", null) && hasSynced()) return
             val tmp = java.io.File(filesDir, "offline/new").apply { deleteRecursively(); mkdirs() }
@@ -364,7 +382,7 @@ class MainActivity : Activity() {
                 val rel = files.getJSONObject(i).getString("path")
                 if (rel.contains("..")) continue
                 val out = java.io.File(tmp, rel).apply { parentFile?.mkdirs() }
-                val c = URL("$base/tv/$rel").openConnection() as HttpURLConnection
+                val c = URL("$base/tv/$rel" + tvQuery()).openConnection() as HttpURLConnection
                 c.connectTimeout = 3000
                 c.readTimeout = 15000
                 try {
@@ -436,6 +454,43 @@ class MainActivity : Activity() {
 
     private fun js(code: String) {
         web?.takeIf { pageReady }?.evaluateJavascript(code, null)
+    }
+
+    // BACK is the page's to handle (tv.back). So that nobody is ever stuck on a page that has stopped
+    // working: when three presses in a row get no answer (the page has no tv object, or is frozen),
+    // the page is dropped and loaded again.
+    private var backMisses = 0
+
+    private fun pageBack() {
+        val w = web?.takeIf { pageReady } ?: return
+        var settled = false
+        val frozen = Runnable {
+            if (settled || web !== w) return@Runnable
+            settled = true
+            if (++backMisses >= 3) reloadPage("Back got no answer from the page", true)
+        }
+        w.evaluateJavascript("(window.tv&&tv.back)?(tv.back(),1):0") { r ->
+            if (web !== w) return@evaluateJavascript
+            if (r == "1") { backMisses = 0; settled = true; main.removeCallbacks(frozen); return@evaluateJavascript }
+            if (settled) return@evaluateJavascript   // already counted as frozen
+            settled = true
+            main.removeCallbacks(frozen)
+            if (++backMisses >= 3) reloadPage("the page has no Back handler", false)
+        }
+        main.postDelayed(frozen, BACK_WAIT_MS)
+    }
+
+    private fun reloadPage(why: String, frozen: Boolean) {
+        backMisses = 0
+        val w = web ?: return
+        ScreenGuard.record(this, "home page reloaded", why)
+        // a frozen page's process is ended too, or the fresh page would share it and freeze as well
+        if (frozen && android.os.Build.VERSION.SDK_INT >= 29) try { w.webViewRenderProcess?.terminate() } catch (e: Exception) {}
+        root.removeView(w)
+        w.destroy()
+        web = null
+        pageReady = false
+        connect()
     }
 
     // ---------------------------------------------------------------- what the page can ask for
@@ -613,8 +668,19 @@ class MainActivity : Activity() {
         banners[pkg]?.let { return it }
         val ri = tvApps().firstOrNull { it.activityInfo.packageName == pkg } ?: return null
         val version = try { packageManager.getPackageInfo(pkg, 0).lastUpdateTime } catch (e: Exception) { 0L }
-        val file = java.io.File(java.io.File(filesDir, "banners").apply { mkdirs() }, "$pkg-$version-v3.jpg")
-        val bytes = if (file.exists()) file.readBytes() else bannerBytes(ri)?.also { file.writeBytes(it) }
+        val dir = java.io.File(filesDir, "banners").apply { mkdirs() }
+        val file = java.io.File(dir, "$pkg-$version-v3.jpg")
+        val bytes = if (file.length() > 0) file.readBytes() else bannerBytes(ri)?.also { made ->
+            try {
+                // this app's older banners go; the new one appears whole or not at all (a TV loses power often)
+                dir.listFiles()?.filter { it.name.startsWith("$pkg-") }?.forEach { it.delete() }
+                val tmp = java.io.File(dir, "$pkg.tmp")
+                tmp.writeBytes(made)
+                tmp.renameTo(file)
+            } catch (e: Exception) {
+                // no disk copy: drawn again next time
+            }
+        }
         if (bytes != null) banners[pkg] = bytes
         return bytes
     }
@@ -628,7 +694,11 @@ class MainActivity : Activity() {
 
     private fun start(i: Intent): Boolean = try {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        main.post { startActivity(i) }
+        // posted, so a refusal (no such screen, not allowed) has to be caught here: the caller's catch never sees it
+        main.post {
+            try { startActivity(i) }
+            catch (e: Exception) { ScreenGuard.record(this, "could not open", "${i.action ?: i.component?.packageName} $e") }
+        }
         true
     } catch (e: Exception) {
         false
@@ -712,13 +782,24 @@ class MainActivity : Activity() {
     // The startup splash: the dark ground, a soft glow and the mark springing in with its lines drawn on
     // (splash_mark.png). The page's own startup screen (startup.js) shows the same mark and takes over.
     private var splashT0 = 0L
-    private var splashMark: ImageView? = null
     private var woke = false
     private val wakeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: Intent?) { woke = true; if (resumed) maybeWake() }
     }
     override fun onDestroy() {
         try { unregisterReceiver(wakeReceiver) } catch (e: Exception) {}
+        netCallback?.let {
+            try { getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } catch (e: Exception) {}
+        }
+        netCallback = null
+        main.removeCallbacksAndMessages(null)
+        glowPulse?.cancel(); glowPulse = null
+        airpods?.onDestroy()
+        io.shutdownNow()
+        warm.shutdownNow()
+        web?.let { root.removeView(it); it.destroy() }
+        web = null
+        pageReady = false
         super.onDestroy()
     }
     private fun buildSplash(): View {
@@ -734,6 +815,7 @@ class MainActivity : Activity() {
             alpha = 0f; scaleX = 0.6f; scaleY = 0.6f
             animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(100).setDuration(1100).setInterpolator(Ui.OUT).withEndAction {
                 // keep it alive while the page loads: a slow breath, stopped when the splash goes away
+                if (splash == null) return@withEndAction   // the splash has already gone: nothing would ever stop an endless animation
                 glowPulse = android.animation.ObjectAnimator.ofFloat(this, View.ALPHA, 1f, 0.55f).apply {
                     duration = 1500; repeatMode = android.animation.ValueAnimator.REVERSE; repeatCount = android.animation.ValueAnimator.INFINITE
                     interpolator = android.view.animation.AccelerateDecelerateInterpolator(); start()
@@ -746,7 +828,6 @@ class MainActivity : Activity() {
             alpha = 0f; scaleX = 0.8f; scaleY = 0.8f
             animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(760).setInterpolator(android.view.animation.OvershootInterpolator()).start()
         }
-        splashMark = mark
         f.addView(mark, FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
         return f
     }
@@ -870,6 +951,8 @@ class MainActivity : Activity() {
         private const val OFFLINE_HOST = "home.tvos.invalid"
         private const val BUNDLED = "www/tv"   // the built-in copy, in the app's assets
         private const val SLOW_MS = 2_500L
+        private const val BACK_WAIT_MS = 4_000L   // a page that has not answered BACK by then counts as frozen
+        private val TV_ID = Regex("[A-Za-z0-9._-]{1,64}")
         private const val MATCH_W = ViewGroup.LayoutParams.MATCH_PARENT
         private val MATCH = FrameLayout.LayoutParams(MATCH_W, MATCH_W)
         private val GROUND = Ui.GROUND

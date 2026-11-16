@@ -41,6 +41,10 @@
     var raw = t && t.innerHTML ? t.innerHTML : (function () {
       var n = new Date(); return n.getHours() + ":" + (n.getMinutes() < 10 ? "0" : "") + n.getMinutes();
     })();
+    // runs every second: only rebuild the big clock when the time or the date line really changed (weak TV)
+    var sig = raw + "|" + (d ? d.innerHTML : "");
+    if (sig === fill._sig && $("ss-time").firstChild) return;
+    fill._sig = sig;
     var cut = raw.indexOf("<"), head = cut < 0 ? raw : raw.slice(0, cut), tail = cut < 0 ? "" : raw.slice(cut);
     // every digit in a cell of the same width, so the clock sits dead centre whatever the numbers are
     $("ss-time").innerHTML = head.replace(/./g, function (c) { return c === ":" ? '<i class="c">:</i>' : "<i>" + c + "</i>"; }) + tail;

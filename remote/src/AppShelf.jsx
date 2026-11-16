@@ -48,14 +48,23 @@ export function AppShelf({ onLaunch, fallback, tvId }) {
   const [note, setNote] = useState('');
   const chips = useRef(null);
 
-  const load = useCallback(() => api.arrange().then(setView).catch(() => setView((v) => v || false)), []);
-  useEffect(() => { load(); }, [load, tvId]);
+  // Each TV has its own apps: a switch of TV starts from the skeleton, and only the newest answer is shown
+  // (an older one may be about the last TV, or come in after a newer one).
+  const seq = useRef(0);
+  const load = useCallback(() => {
+    const n = ++seq.current;
+    return api.arrange().then((v) => { if (n === seq.current) setView(v); }).catch(() => { if (n === seq.current) setView((v) => v || false); });
+  }, []);
+  useEffect(() => { setView(null); setEdit(false); setNote(''); load(); }, [load, tvId]);
   useEffect(() => { const f = () => load(); window.addEventListener('focus', f); return () => window.removeEventListener('focus', f); }, [load]);
 
   if (view === null) return <div className="apps" aria-busy="true" aria-label="Loading">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <div key={i} className="app-tile"><span className="app-icon skeleton" /><span className="app-label skeleton sk-line short" /></div>)}</div>;
   if (!view || !view.items?.length) return fallback;
 
-  const send = (body, msg) => api.arrangeSet(body).then((v) => { setView(v); if (msg) setNote(msg); }).catch((e) => setNote(e.message));
+  const send = (body, msg) => {
+    const n = ++seq.current;
+    return api.arrangeSet(body).then((v) => { if (n === seq.current) { setView(v); if (msg) setNote(msg); } }).catch((e) => setNote(e.message));
+  };
   const manual = view.mode === 'manual';
   const shown = view.items.filter((i) => !i.hidden);
   const hidden = view.items.filter((i) => i.hidden);

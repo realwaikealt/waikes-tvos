@@ -118,7 +118,6 @@ export default function App() {
   const [people, setPeople] = useState([{ id: 'person1', name: 'Person 1' }, { id: 'person2', name: 'Person 2' }]);
   // ask.enabled false in config.json hides Ask; people can be any number (none: everything shows as Both)
   const [askOn, setAskOn] = useState(true);
-  // nobody set up: no picker, the remote shows everything
   // Nobody set up shows everything; one person means there is nobody to choose between.
   useEffect(() => {
     if (who) return;
@@ -162,26 +161,41 @@ export default function App() {
   }, []);
   useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), toast.text.length > 40 ? 4500 : 2600); return () => clearTimeout(t); }, [toast]);
 
+  // The TV this render drives. A reply that comes back after the phone switched TV is about the other TV:
+  // `sameTv(id)` drops it instead of showing the last TV's apps, shows or state.
+  const tvNow = useRef(tvId);
+  tvNow.current = tvId;
+  const sameTv = (id) => tvNow.current === id;
   useEffect(() => { setTv(null); return subscribeNow(setTv, setReach); }, [tvId]);
   useEffect(() => { api.tvs().then((d) => setTvs(d.tvs || [])).catch(() => {}); }, [reach, tvId]);
-  useEffect(() => { api.apps().then((d) => setApps(d.apps)).catch(() => setApps((a) => a || false)); api.screens().then((d) => setScreens(d.screens)).catch(() => {}); }, [reach]);
-  useEffect(() => { if (tab === 'watch' && apps === false) api.apps().then((d) => setApps(d.apps)).catch(() => {}); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadApps = useCallback((keepOnError) => {
+    const id = tvId;
+    api.apps().then((d) => { if (sameTv(id)) setApps(d.apps); }).catch(() => { if (sameTv(id) && !keepOnError) setApps((a) => a || false); });
+  }, [tvId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setApps(null); setScreens([]); }, [tvId]);
+  useEffect(() => {
+    const id = tvId;
+    loadApps();
+    api.screens().then((d) => { if (sameTv(id)) setScreens(d.screens || []); }).catch(() => {});
+  }, [reach, loadApps]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (tab === 'watch' && apps === false) loadApps(true); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const whoNow = useRef(who);
   whoNow.current = who;
   const loadRecs = useCallback(() => {
     if (!who) return;
-    const w = who;
-    api.recs(w).then((d) => { if (whoNow.current === w) setRecs(d); }).catch(() => { if (whoNow.current === w) setRecs((r) => r || false); });
-    api.continueList(w).then((d) => { if (whoNow.current === w) setCont(d.items); }).catch(() => { if (whoNow.current === w) setCont(undefined); });
-  }, [who]);
+    const w = who; const id = tvId;
+    const mine = () => whoNow.current === w && sameTv(id);
+    api.recs(w).then((d) => { if (mine()) setRecs(d); }).catch(() => { if (mine()) setRecs((r) => r || false); });
+    api.continueList(w).then((d) => { if (mine()) setCont(d.items); }).catch(() => { if (mine()) setCont(undefined); });
+  }, [who, tvId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setRecs(null); setCont(null); loadRecs(); const t = setInterval(loadRecs, 10 * 60000); return () => clearInterval(t); }, [loadRecs]);
   useEffect(() => { if (reach && recs === false) loadRecs(); }, [reach]); // eslint-disable-line react-hooks/exhaustive-deps
   // Back from the lock screen: fetch the lists again, they may be hours old.
   useEffect(() => {
-    const f = () => { loadRecs(); api.apps().then((d) => setApps(d.apps)).catch(() => {}); };
+    const f = () => { loadRecs(); loadApps(true); };
     window.addEventListener('tv:resume', f);
     return () => window.removeEventListener('tv:resume', f);
-  }, [loadRecs]);
+  }, [loadRecs, loadApps]);
   useEffect(() => { const t = setInterval(() => setNowTick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
 
   const setWho = (v) => { store.set('tv.who', v); setWhoState(v); };
@@ -220,15 +234,17 @@ export default function App() {
   const onVolume = (a) => run(api.volume(a));
   // A fully off TV leaves the Wi-Fi; the bridge tries Wake-on-LAN for up to 25 s, then gives up.
   const onWake = async () => {
+    const id = tvId;
     setWakeError(null);
     try { await api.power('on'); } catch (e) {
+      if (!sameTv(id)) return;
       if (e.status === 0) setReach(false);
       setWakeError(e.status === 503 ? 'It didn’t wake. Turn it on with the TV’s own remote.' : e.message);
     }
   };
-  const onRetry = () => api.now()
-    .then((d) => { setTv(d); setReach(true); loadRecs(); api.apps().then((a) => setApps(a.apps)).catch(() => {}); })
-    .catch(() => say('Still can’t reach the TV', 'err'));
+  const onRetry = () => { const id = tvId; return api.now()
+    .then((d) => { if (!sameTv(id)) return; setTv(d); setReach(true); loadRecs(); loadApps(true); })
+    .catch(() => say('Still can’t reach the TV', 'err')); };
   const onPower = () => (tv?.power === 'on' ? run(api.power('off')) : onWake());
   const onPlay = async (show) => {
     if (show.playable === false) { say(`${show.title} is on ${serviceName(show.service)}, which this TV doesn’t have.`); return; }
@@ -242,7 +258,8 @@ export default function App() {
   const onScreen = (s) => (s.ready ? run(api.openScreen(s.id), (r) => r.note || `Opening ${s.name}`) : say(s.note || 'Not set up yet'));
   const onAsk = (text) => api.ask(text, who).then((r) => { loadRecs(); return r; });
   const onSleep = async (m) => {
-    try { await api.setSleep(m); setSleepError(null); setTv((t) => t && ({ ...t, sleep: { ends: m ? new Date(Date.now() + m * 60000).toISOString() : null } })); say(m ? `Sleep timer: ${m} minutes` : 'Sleep timer off'); } catch (e) {
+    const id = tvId;
+    try { await api.setSleep(m); if (!sameTv(id)) return; setSleepError(null); setTv((t) => t && ({ ...t, sleep: { ends: m ? new Date(Date.now() + m * 60000).toISOString() : null } })); say(m ? `Sleep timer: ${m} minutes` : 'Sleep timer off'); } catch (e) {
       setSleepError(e.status === 404 ? 'The sleep timer needs the next bridge update.' : e.message);
     }
   };
@@ -250,11 +267,15 @@ export default function App() {
   const [pictureInfo, setPictureInfo] = useState(null);
   useEffect(() => {
     setPictureInfo(null);
-    if (sheet === 'more' && thisTv?.picture) api.getPicture().then(setPictureInfo).catch(() => {});
-  }, [sheet, tvId]);
+    if (sheet !== 'more' || !thisTv?.picture) return undefined;
+    let dead = false;
+    api.getPicture().then((i) => { if (!dead) setPictureInfo(i); }).catch(() => {});
+    return () => { dead = true; };
+  }, [sheet, tvId, Boolean(thisTv?.picture)]); // eslint-disable-line react-hooks/exhaustive-deps
   const onTvPage = async (what) => { try { await api.tvPage(what); say(what === 'game' ? 'Opening the TV game bar' : what === 'bluetooth' ? 'Opening Bluetooth on the TV' : 'Opening the TV picture settings'); } catch (e) { say(e.message, 'err'); } };
   const onPicture = async (mode) => {
-    try { const r = await api.picture(mode); setPictureInfo((i) => ({ ...(i || {}), ...r })); setTv((t) => t && { ...t, picture: r.mode }); say(`Picture: ${pictureInfo?.modes?.find((m) => m.id === r.mode)?.name || r.mode}`); } catch (e) { say(e.message, 'err'); }
+    const id = tvId;
+    try { const r = await api.picture(mode); if (!sameTv(id)) return; setPictureInfo((i) => ({ ...(i || {}), ...r })); setTv((t) => t && { ...t, picture: r.mode }); say(`Picture: ${pictureInfo?.modes?.find((m) => m.id === r.mode)?.name || r.mode}`); } catch (e) { say(e.message, 'err'); }
   };
   // iOS only raises the keyboard if focus happens inside the tap itself, and a closed sheet is inert
   // (cannot take focus), so open it synchronously, then focus, all within the same tap.
@@ -332,7 +353,7 @@ export default function App() {
       {wide && askOn && <AskButton onAsk={openAsk} quiet={Boolean(offState)} />}
     </div>
   );
-  const watch = <Watch pull={pull} people={people} who={who || people[0]?.id || 'both'} recs={recs} cont={cont === undefined ? (recs === false ? false : recs?.continue) : cont} apps={apps} screens={screens} serviceName={serviceName} onPlay={onPlay} onLaunch={onLaunch} onScreen={onScreen} wide={wide} />;
+  const watch = <Watch pull={pull} tvId={tvId} people={people} who={who || people[0]?.id || 'both'} recs={recs} cont={cont === undefined ? (recs === false ? false : recs?.continue) : cont} apps={apps} screens={screens} serviceName={serviceName} onPlay={onPlay} onLaunch={onLaunch} onScreen={onScreen} wide={wide} />;
 
   return (
     <div className={`app ${wide ? 'is-wide' : ''} ${offState ? 'is-off' : ''}`}>
@@ -356,7 +377,7 @@ export default function App() {
         </main>
       )}
       {toast && <div key={toast.id} className={`toast glass ${toast.kind}`} role="status">{toast.text}</div>}
-      <AskSheet ref={askInput} open={sheet === 'ask'} onClose={() => setSheet(null)} who={who} recs={recs} onAsk={onAsk} onDone={(reply) => say(reply)} />
+      <AskSheet ref={askInput} open={sheet === 'ask'} onClose={() => setSheet(null)} tvId={tvId} recs={recs} onAsk={onAsk} />
       <MoreSheet ref={moreSheet} open={sheet === 'more'} tvs={tvs} tvId={tvId || 'living-room'} onTv={(id) => { tick(); chooseTv(id); }}
         picture={tv?.picture} pictureInfo={pictureInfo} onPicture={onPicture} onTvPage={onTvPage} onClose={() => setSheet(null)} sleepEnds={sleepEnds} sleepError={sleepError} onSleep={onSleep}
         onKey={onKey} onText={(t, extra) => run(api.text(t, extra), 'Sent to the TV')} onArrange={() => setSheet('arrange')} onPeople={() => setSheet('people')} onHealth={() => setSheet('health')} />

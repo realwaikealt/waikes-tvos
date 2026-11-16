@@ -131,7 +131,7 @@ def make():
         "people": config.PEOPLE,
         "config": _safe_config(),
         "files": files,
-        "tv": tv_state(),
+        "tv": tv_state(config.CURRENT_TV.get()),   # the same TV as "people" above
     }
 
 
@@ -267,7 +267,8 @@ def apply(b):
     if clean["files"]:
         done.append(f"{len(clean['files'])} data files")
     if clean["tv"] or (b.get("tv") is not None):
-        set_tv_state(clean["tv"], replace=True)
+        # The TV the restore was asked from (it used to always replace the default TV's settings).
+        set_tv_state(clean["tv"], replace=True, tv=config.CURRENT_TV.get())
         done.append("TV settings")
     changed = _merge_config(clean["config"])
     if changed:

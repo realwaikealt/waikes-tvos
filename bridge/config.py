@@ -144,16 +144,12 @@ def _saved_people():
 
 
 # A people key that is there (even an empty list) is used as it is; no key at all keeps the old default.
-PEOPLE = clean_people(CONFIG["people"]) if isinstance(CONFIG.get("people"), list) else [{"id": "person1", "name": "Person 1"}]
-_saved = _saved_people()
-if _saved is not None and os.path.exists(PEOPLE_FILE):
-    PEOPLE = _saved
-# These two lists are changed in place by set_people, so every module that holds them sees edits.
-PEOPLE_IDS = [p["id"] for p in PEOPLE]
-_SEED_DEFAULT = [dict(p) for p in PEOPLE]
-
-
 _SEED_PEOPLE = clean_people(CONFIG["people"]) if isinstance(CONFIG.get("people"), list) else [{"id": "person1", "name": "Person 1"}]
+_saved = _saved_people()
+_SEED_DEFAULT = [dict(p) for p in (_saved if _saved is not None and os.path.exists(PEOPLE_FILE) else _SEED_PEOPLE)]
+# tv id -> that TV's people list. config.PEOPLE and config.PEOPLE_IDS (see __getattr__ below) always
+# mean the list of the TV in CURRENT_TV, so two requests for different TVs never see each other's people
+# (a single shared list swapped per request was overwritten by whichever request ran last).
 _PEOPLE_BY_TV = {}
 
 
@@ -163,8 +159,8 @@ def _people_file(tv):
     return os.path.join(DATA, "people.%s.json" % tv)
 
 
-def use_tv(tv):
-    """Make PEOPLE / PEOPLE_IDS the list of this TV (each TV has its own people)."""
+def _people_for(tv):
+    """This TV's people list (each TV has its own people), loaded once."""
     tv = tv or DEFAULT_TV
     lst = _PEOPLE_BY_TV.get(tv)
     if lst is None:
@@ -178,8 +174,26 @@ def use_tv(tv):
         else:
             lst = [dict(p) for p in _SEED_DEFAULT]
         _PEOPLE_BY_TV[tv] = lst
-    PEOPLE[:] = lst
-    PEOPLE_IDS[:] = [p["id"] for p in lst]
+    return lst
+
+
+def people():
+    """The people of the TV this request (or loop) is for."""
+    return _people_for(CURRENT_TV.get())
+
+
+def use_tv(tv):
+    """Load this TV's people. PEOPLE / PEOPLE_IDS follow CURRENT_TV by themselves; kept for callers."""
+    _people_for(tv)
+
+
+def __getattr__(name):
+    # config.PEOPLE / config.PEOPLE_IDS: always the current TV's (PEP 562 module attribute).
+    if name == "PEOPLE":
+        return people()
+    if name == "PEOPLE_IDS":
+        return [p["id"] for p in people()]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def set_people(items):
@@ -193,18 +207,16 @@ def set_people(items):
         json.dump({"people": cleaned}, f, indent=1)
     os.replace(tmp, path)
     _PEOPLE_BY_TV[tv or DEFAULT_TV] = [dict(p) for p in cleaned]
-    PEOPLE[:] = cleaned
-    PEOPLE_IDS[:] = [p["id"] for p in cleaned]
-    return PEOPLE
+    return people()
 
 
 def left_out_of_taste():
     """Ids of the people marked "kid": true or "guest": true (read now: the phone can edit people)."""
-    return {p["id"] for p in PEOPLE if p.get("kid") or p.get("guest")}
+    return {p["id"] for p in people() if p.get("kid") or p.get("guest")}
 
 
 def person_name(pid):
-    return next((p["name"] for p in PEOPLE if p["id"] == pid), None)
+    return next((p["name"] for p in people() if p["id"] == pid), None)
 
 
 # ---------- the home's look ----------
@@ -302,7 +314,7 @@ def _webapps():
 def public():
     """The parts the TV home and the phone remote are allowed to see."""
     import features
-    return features.apply({"people": PEOPLE, "weather": WEATHER, "home": HOME,
+    return features.apply({"people": people(), "weather": WEATHER, "home": HOME,
             "tvs": [{"id": t["id"], "name": t["name"], "quick": quick_for(t),
                      "picture_modes": [m["name"] for m in picture_modes(t.get("picture"))]} for t in TVS],
             "default_tv": DEFAULT_TV, "ask": {"enabled": ASK_ENABLED}, "phone_remote": PHONE_REMOTE,

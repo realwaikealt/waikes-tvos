@@ -257,7 +257,7 @@
   function shrink(u, w) {
     if (!/^https?:/i.test(u || "")) return u;
     var base = API || (/^https?:/.test(location.protocol) ? location.origin : "");
-    return base ? base + "/img?u=" + encodeURIComponent(u) + "&w=" + w : u;
+    return base ? base + "/img?u=" + encodeURIComponent(u) + "&w=" + w + (TV_ID ? "&tv=" + TV_ID : "") : u;
   }
   function api(method, path, body, timeoutMs) {
     if (method === "GET" && !body && !MOCK && !OFFLINE && !PREVIEW && window.HomePrime) {
@@ -308,13 +308,15 @@
     var d = new Date(), h = d.getHours(), m = d.getMinutes();
     var mm = (m < 10 ? "0" : "") + m;
     var hm = CLOCK24 ? (h < 10 ? "0" : "") + h + ":" + mm : (h % 12 || 12) + ":" + mm;
-    $("time").innerHTML = hm + (CLOCK24 ? "" : "<small>" + (h < 12 ? "am" : "pm") + "</small>");
+    var th = hm + (CLOCK24 ? "" : "<small>" + (h < 12 ? "am" : "pm") + "</small>");
+    if (clock._th !== th) { $("time").innerHTML = th; clock._th = th; }   // every 15 s: only touch the page when it changed
     if (clock._hm !== hm) { if (clock._hm) pulse($("time"), "tick"); clock._hm = hm; }
     var day = dateStyle() === "us"
       ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
       : d.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
     var w = data.weather && data.weather.temp != null ? data.weather : null;
-    $("date").innerHTML = esc(day) + (w ? '<span class="wx">' + wxIcon(w) + esc(shownTemp(w.temp) + "° " + w.text) + "</span>" : (wxPending ? '<span class="wx wxs skel"></span>' : ""));
+    var dh = esc(day) + (w ? '<span class="wx">' + wxIcon(w) + esc(shownTemp(w.temp) + "° " + (w.text || "")) + "</span>" : (wxPending ? '<span class="wx wxs skel"></span>' : ""));
+    if (clock._dh !== dh) { $("date").innerHTML = dh; clock._dh = dh; }
     document.body.classList.toggle("night", h >= 21 || h < 6);
     glassClock(hm);
     if (quickReady) renderQuick();
@@ -1241,7 +1243,12 @@
     if (k === "!debug" || k === "!startreplay" || k.indexOf("dev:") === 0 || k === "!clearcache" || k === "!offline" || k === "!mock" || k === "!reloadhome" || k === "!reset") return "dev";
     return "system";
   }
-  function catsShown() { return CATS.filter(function (c) { return c[0] !== "dev" || DEV; }); }
+  function catsShown() {
+    return CATS.filter(function (c) {
+      if (c[0] === "inbox") return featOn("devlog") || featOn("messages");   // both switched off: the category would be empty
+      return c[0] !== "dev" || DEV;
+    });
+  }
   function dateStyle() { return SET.date || ((CFG.country || "") === "US" ? "us" : "intl"); }
   function tempUnit() { return SET.unit || ((CFG.country || "") === "US" ? "F" : "C"); }
   function shownTemp(c) { return tempUnit() === "F" ? Math.round(c * 9 / 5 + 32) : c; }
@@ -2392,7 +2399,9 @@
 
   // Focus is never lost: after any key, if nothing shows focus, the first dock app gets it.
   function ensureFocus() {
-    if (zone === "pin") return;
+    // only on Home itself: inside a panel (Settings, About, Dev log, Debug, Ask, PIN, the sleep or people list) an empty
+    // list must not send the focus to the dock behind the panel, where Back could no longer close it
+    if (zone !== "grid" && zone !== "shelf" && zone !== "people" && zone !== "quick") return;
     if (document.querySelector(".focus")) return;
     zone = "grid"; g = 0;
     paintFocus();
@@ -2561,7 +2570,10 @@
 
   // the native side calls these
   // Home on the remote also re-reads the lists, so an order arranged on the phone shows straight away
-  window.tv = { wake: function () { if (window.TVSTART && !(bootEl && bootEl.parentNode)) TVSTART.wake(); }, back: goHome, home: function () { goHome(); refresh(); },
+  window.tv = { wake: function () { if (window.TVSTART && !(bootEl && bootEl.parentNode)) TVSTART.wake(); }, back: goHome,
+    // Home goes through window.tv.back (not goHome directly), so a sheet that wraps Back (wallpaper, AirPods, messages,
+    // screensaver) closes first instead of being left on screen over a closed Settings
+    home: function () { if (window.tv && window.tv.back) window.tv.back(); else goHome(); refresh(); },
     resume: function () { okReset(); syncDown().then(function (changed) { if (changed) reapplyAll(); }); refresh(); if (!OFFLINE) refreshQuick(); refreshWeather(); } };
 
   // ---------------- boot screen and skeletons ----------------

@@ -8,6 +8,7 @@ import json
 import logging
 import mimetypes
 import os
+import re
 import time
 import uuid
 from collections.abc import MutableMapping
@@ -382,6 +383,9 @@ async def h_apps(request):
     return ok(apps=out)
 
 
+PACKAGE_RE = re.compile(r"[A-Za-z][\w]*(\.[\w]+)+")   # an Android package name
+
+
 async def launch_app(app):
     method = await tv.launch_package(app["package"])
     got = await tv.wait_for_app({app["package"]}, timeout=8)
@@ -403,7 +407,8 @@ async def h_launch(request):
         return ok(app=apps.describe_package(tv.current_package))
     app = apps.BY_ID.get(target) or apps.BY_PACKAGE.get(target)
     if app is None:
-        if "." not in target:
+        # Only a real package name: it goes into an adb shell command line (monkey -p <package>).
+        if not PACKAGE_RE.fullmatch(target):
             raise ApiError(400, f"unknown app: {target}")
         app = {"id": None, "name": target, "package": target}
     if app.get("id") == "home":
@@ -940,6 +945,8 @@ async def h_restart(request):
     tv.require()
     if not await tv.adb_ready():
         raise ApiError(503, "ADB is not on; can't restart from here")
+    if restart_state._d().get("phase") == "working":   # a second press arrived while ADB was checked
+        raise ApiError(409, "a restart is already running")
     _set_restart("working", "starting")
     task = for_tv(tv.id, restart_home_screen if what == "home" else reboot_tv)
     request.app.setdefault("restart_tasks", []).append(task)  # keep a reference
@@ -1070,13 +1077,24 @@ PLACEHOLDER = """<!doctype html><meta charset=utf-8><meta name=viewport content=
 <p style="color:rgba(245,245,247,.64)">Not built yet. The bridge is running, and its status is at <a style="color:#f5f5f7" href="/api/now">/api/now</a>.</p>"""
 
 
+def _inside(folder, target):
+    """True when target is folder or below it. A plain startswith also let through a sibling folder
+    whose name starts the same (remote/dist-old for remote/dist)."""
+    base = os.path.normcase(os.path.abspath(folder))
+    path = os.path.normcase(os.path.abspath(target))
+    try:
+        return os.path.commonpath([base, path]) == base
+    except ValueError:   # another drive on Windows
+        return False
+
+
 def static_handler(folder, name):
     async def handler(request):
         rel = request.match_info.get("path", "")
         if folder == REMOTE_DIR and rel in ("install", "diag", "ping"):
             rel = {"install": "install.html", "diag": "diag.html", "ping": "ping.txt"}[rel]
         target = os.path.normpath(os.path.join(folder, rel))
-        if not target.startswith(os.path.normpath(folder)):
+        if not _inside(folder, target):
             raise web.HTTPForbidden()
         if os.path.isdir(target):
             target = os.path.join(target, "index.html")
@@ -1107,6 +1125,11 @@ def static_handler(folder, name):
 # The fingerprint changes whenever any file changes; the TV only copies when it does.
 OFFLINE_SKIP = ("mock",)
 async def h_tv_manifest(request):
+    # Walks and stats every file of the home: in a thread (with this request's TV for config.js).
+    return await asyncio.to_thread(_tv_manifest)
+
+
+def _tv_manifest():
     import hashlib
     files, h = [], hashlib.sha256()
     for dirpath, _, names in sorted(os.walk(LAUNCHER_DIR)):
@@ -1137,7 +1160,7 @@ async def h_tv_config_js(request):
 # ---------- backup and restore: everything set up, in one file ----------
 async def h_backup_download(request):
     """GET: the backup as a file to save (the phone's Download button)."""
-    data = backup.make()
+    data = await asyncio.to_thread(backup.make)   # reads every data file (history can be large)
     name = "couch-tv-backup-" + datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + ".json"
     return web.Response(text=json.dumps(data, indent=1, ensure_ascii=False), content_type="application/json",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
@@ -1588,8 +1611,15 @@ async def continue_items(who=None):
                     "backdrop": h.get("backdrop"), "progress": None, "kind": "continue",
                     "last_played": h.get("last_played"), "source": "bridge"})
     out.sort(key=lambda i: i.get("last_played") or "", reverse=True)
-    continue_cache["links"] = links
+    # "h-<n>" means the n-th item of THIS list (this TV's history, filtered for this person), so the
+    # links are kept per TV and person. One shared table let a list fetched for another person or the
+    # other TV (the home asks for every person at once) send a press to the wrong show.
+    continue_cache["links"][_continue_key(who)] = links
     return out
+
+
+def _continue_key(who):
+    return (_current.get(), None if who in (None, "both") else who)
 
 
 async def h_continue(request):
@@ -1600,16 +1630,19 @@ async def h_continue(request):
 async def h_continue_open(request):
     data = await body(request)
     cid = data.get("id")
-    if cid not in continue_cache["links"]:
-        await continue_items()
-    entry = continue_cache["links"].get(cid)
+    who = store.norm_who(data.get("who"))
+    links = continue_cache["links"].get(_continue_key(who)) or {}
+    if cid not in links:
+        await continue_items(who)
+        links = continue_cache["links"].get(_continue_key(who)) or {}
+    entry = links.get(cid)
     if not entry:
         raise ApiError(404, f"unknown continue item: {cid}")
     kind, target, app = entry
     if kind == "play":
         result = await play(target["title"], target.get("season"), target.get("episode"),
                             target.get("service"),
-                            store.norm_who(data.get("who")) or store.current_who(), resume=True)
+                            who or store.current_who(), resume=True)
         record_action(request, "continue", {"id": cid}, True)
         return ok(**result)
     if not target:
@@ -2055,7 +2088,9 @@ _import_lock = asyncio.Lock()
 async def run_import():
     """Import whatever is in data/inbox/, then rebuild the taste profile and picks."""
     async with _import_lock:
-        report = await asyncio.get_running_loop().run_in_executor(None, history_import.run)
+        # to_thread, not run_in_executor: it carries the TV of this request into the thread, so the
+        # import lands in this TV's imported file (store.per_tv), the same TV taste.build() reads next.
+        report = await asyncio.to_thread(history_import.run)
         new = sum(r.get("new") or 0 for r in report)
         if new:
             log.info("imported %s new history items", new)
@@ -2111,11 +2146,14 @@ async def keep_disabled_loop():
     await asyncio.sleep(60)
     while True:
         done = False
-        path = os.path.join(HERE, tv.keep_disabled_file or "")
-        try:
-            with open(path) as f:
-                packages = json.load(f)
-        except (FileNotFoundError, IsADirectoryError, json.JSONDecodeError):
+        packages = []
+        if tv.keep_disabled_file:
+            try:
+                with open(os.path.join(HERE, tv.keep_disabled_file)) as f:
+                    packages = json.load(f)
+            except (OSError, ValueError):   # Windows raises PermissionError (not IsADirectoryError) for a folder
+                packages = []
+        if not isinstance(packages, list):
             packages = []
         if not packages:
             done = True

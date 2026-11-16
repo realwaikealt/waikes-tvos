@@ -61,8 +61,12 @@ export function HealthSheet({ open, onClose }) {
   useEffect(() => {
     if (!open) return undefined;
     let dead = false; let timer = 0;
-    const load = () => api.healthAll().then((d) => { if (!dead) { setData(d); setErr(false); } }).catch(() => { if (!dead) setErr(true); })
-      .finally(() => { if (!dead) timer = setTimeout(load, 6000); });
+    // Not while the phone is locked or the app is in the background: each check pings every TV.
+    const load = () => {
+      if (document.hidden) { timer = setTimeout(load, 6000); return; }
+      api.healthAll().then((d) => { if (!dead) { setData(d); setErr(false); } }).catch(() => { if (!dead) setErr(true); })
+        .finally(() => { if (!dead) timer = setTimeout(load, 6000); });
+    };
     load();
     return () => { dead = true; clearTimeout(timer); };
   }, [open]);

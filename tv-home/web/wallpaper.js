@@ -15,6 +15,9 @@
   var JANKY = "tvhome.wp.janky";
 
   function $(id) { return document.getElementById(id); }
+  // which TV this page is on: sent with the picture and video addresses too, like every other call to the bridge
+  var TVID = (location.search.match(/[?&]tv=([a-z-]+)/) || [])[1] || "";
+  function tvq(u) { return !TVID || !u || /[?&]tv=/.test(u) ? u : u + (u.indexOf("?") < 0 ? "?" : "&") + "tv=" + TVID; }
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function isJanky(id) {
     var v = lsGet(JANKY) || "";
@@ -113,7 +116,7 @@
   function light() { return !!(H && H.get("light")); }
   function showStill(path) {
     still.onload = function () { still.classList.add("on"); };
-    still.src = BASE + path;
+    still.src = tvq(BASE + path);
     if (still.complete && still.naturalWidth) still.classList.add("on");
   }
   function watchQuality() {
@@ -152,7 +155,7 @@
       if (s.poster) showStill(s.poster);
       if (light()) { stopVideo(); }   // Light mode: the full HD picture only, no video
       else if (s.state === "ready" && !isJanky(s.id)) {
-        var src = BASE + s.url;
+        var src = tvq(BASE + s.url);
         if (vid.getAttribute("src") !== src) { stopVideo(); vid.setAttribute("src", src); }
         if (!Object.keys(hold).length) { var p = vid.play(); if (p && p.catch) p.catch(function () { stalled(); }); }
         watchQuality();
@@ -256,7 +259,7 @@
         var i = r * COLS + c, x = list[i];
         if (!x) break;
         var isCur = (cur.id || "scenes") === x.id;
-        var bg = x.preview ? "background-image:url(" + BASE + x.preview + ")" : "background-image:linear-gradient(135deg,#ff9a5a,#d8467f 55%,#4a2f8a)";
+        var bg = x.preview ? "background-image:url(" + esc(tvq(BASE + x.preview)) + ")" : "background-image:linear-gradient(135deg,#ff9a5a,#d8467f 55%,#4a2f8a)";
         h += '<div class="wp-card' + (P.row === "grid" && P.gi === i ? " focus" : "") + '" style="transform:translate(' + (c * CW) + "rem," + (r * CH) + 'rem)">' +
           '<div class="im" style="' + bg + '">' + (badge(x) ? '<span class="bd">' + badge(x) + "</span>" : "") + (isCur ? '<span class="ck">✓</span>' : "") + "</div>" +
           '<div class="tt">' + esc(x.title) + "</div></div>";

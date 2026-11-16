@@ -30,6 +30,7 @@ object MessageBanner {
     private val main = Handler(Looper.getMainLooper())
     private var started = false
     private var view: LinearLayout? = null
+    private var hideTimer: Runnable? = null
     private var lastSeen: String? = null   // newest message id already announced (or present when the service started)
     private var primed = false
 
@@ -50,6 +51,12 @@ object MessageBanner {
         return (saved ?: BuildConfig.BRIDGES.firstOrNull())?.trimEnd('/')
     }
 
+    /** "?tv=<id>" for this TV (nothing on the default TV): messages and feature switches are kept per TV. */
+    private fun tvQuery(c: Context): String {
+        val tv = c.getSharedPreferences("home", Context.MODE_PRIVATE).getString("tv", null)
+        return if (tv.isNullOrEmpty()) "" else "?tv=" + android.net.Uri.encode(tv)
+    }
+
     private fun get(url: String): JSONObject? = try {
         val x = URL(url).openConnection() as HttpURLConnection
         x.connectTimeout = 3000; x.readTimeout = 3000
@@ -58,17 +65,17 @@ object MessageBanner {
 
     private fun poll(c: Context) {
         val base = bridge(c) ?: return
-        val inbox = get("$base/api/inbox") ?: return
+        val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!pm.isInteractive) return                                   // the screen is off: nobody is watching, so do not even ask
+        val inbox = get("$base/api/inbox" + tvQuery(c)) ?: return
         val msgs = inbox.optJSONArray("messages") ?: return
         val newest = if (msgs.length() > 0) msgs.getJSONObject(0) else null
         if (!primed) { primed = true; lastSeen = newest?.optString("id"); return }   // do not announce old mail at start
         if (newest == null || newest.optBoolean("read", false)) return
         val id = newest.optString("id")
         if (id == lastSeen) return
-        val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (!pm.isInteractive) return                                   // the screen is off: nobody is watching
         if (!Settings.canDrawOverlays(c)) return
-        val f = get("$base/api/features")?.optJSONArray("features")
+        val f = get("$base/api/features" + tvQuery(c))?.optJSONArray("features")
         if (f != null) for (i in 0 until f.length()) { val o = f.getJSONObject(i); if (o.optString("id") == "messages" && !o.optBoolean("on", true)) { lastSeen = id; return } }
         // On Home the page shows the full popup itself.
         if (ScreenGuard.topPackage(c) == c.packageName) { lastSeen = id; return }
@@ -100,7 +107,10 @@ object MessageBanner {
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = (36 * d).toInt() }
         try { wm.addView(box, lp); view = box } catch (_: Exception) { return }
-        main.postDelayed({ hide(c) }, SHOW_MS)
+        hideTimer?.let { main.removeCallbacks(it) }   // an earlier banner's timer must not close this one early
+        val t = Runnable { hide(c) }
+        hideTimer = t
+        main.postDelayed(t, SHOW_MS)
     }
 
     private fun hide(c: Context) {

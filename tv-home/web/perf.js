@@ -43,8 +43,9 @@
     if (/[?&](offline=1|preview|mock)/.test(location.search) || !/^https?:/.test(location.protocol)) return;
     try {
       var x = new XMLHttpRequest();
-      x.open("POST", "/api/perf"); x.setRequestHeader("Content-Type", "application/json"); x.timeout = 4000;
-      x.send(JSON.stringify({ marks: ring.slice(), href: location.pathname }));
+      var tv = (location.search.match(/[?&]tv=([a-z-]+)/) || [])[1] || "";   // which TV sent it (the bridge needs it on every call)
+      x.open("POST", "/api/perf" + (tv ? "?tv=" + tv : "")); x.setRequestHeader("Content-Type", "application/json"); x.timeout = 4000;
+      x.send(JSON.stringify(tv ? { tv: tv, marks: ring.slice(), href: location.pathname } : { marks: ring.slice(), href: location.pathname }));
     } catch (e) {}
   }, 7000);
 })();

@@ -472,15 +472,23 @@ def _transcode(it):
 async def prepare(it):
     """Start converting (once at a time). Returns the state afterwards."""
     global _worker_busy
-    st, _ = video_state(it)
+    loop = asyncio.get_running_loop()
+    # video_state / capturable can run ffmpeg (probe, encoder and filter checks): never on the event loop.
+    st, _ = await loop.run_in_executor(None, video_state, it)
     if st != "idle":
         return st
+    rec = await loop.run_in_executor(None, capturable, it)
     if _worker_busy:
         return "preparing"
     _worker_busy = True
     _jobs[it["id"]] = {"state": "preparing", "detail": "", "started": time.time()}
-    asyncio.get_running_loop().run_in_executor(None, _record if capturable(it) else _transcode, it)
+    loop.run_in_executor(None, _record if rec else _transcode, it)
     return "preparing"
+
+
+async def _scan():
+    """scan() off the event loop: a cache miss walks every wallpaper folder (sizes of thousands of files)."""
+    return await asyncio.get_running_loop().run_in_executor(None, scan)
 
 
 # ---------- pictures sized for the TV ----------
@@ -529,7 +537,7 @@ def _make_image(it, kind):
 
 async def _image(request, kind):
     global _img_sem
-    items, _ = scan()
+    items, _ = await _scan()
     it = items.get(request.match_info["id"])
     if not it or not it["preview_path"]:
         raise web.HTTPNotFound()
@@ -608,9 +616,8 @@ def _json(data, status=200):
     return web.json_response(data, status=status, headers={"Cache-Control": "no-store"})
 
 
-async def h_list(request):
-    loop = asyncio.get_running_loop()
-    items, engine = await loop.run_in_executor(None, scan, request.query.get("refresh") == "1")
+def _listing(refresh):
+    items, engine = scan(refresh)
     hide_mature = not config.CONFIG.get("wallpaper_allow_mature")
     out = []
     for it in items.values():
@@ -620,13 +627,19 @@ async def h_list(request):
                     "rating": it["rating"], "size_mb": it["size_mb"], "video": playable(it), "rec": capturable(it),
                     "preview": "/api/wallpapers/%s/thumb" % it["id"]})
     out.sort(key=lambda x: (0 if x["video"] and not x["rec"] else (1 if x["video"] else 2), x["title"].lower()))
-    ff = await loop.run_in_executor(None, find_ffmpeg)
+    return out, engine, find_ffmpeg()
+
+
+async def h_list(request):
+    # playable/capturable look for ffmpeg (PATH and folder globs) per item: all of it off the event loop.
+    out, engine, ff = await asyncio.get_running_loop().run_in_executor(
+        None, _listing, request.query.get("refresh") == "1")
     return _json({"ok": True, "engine": bool(engine), "ffmpeg": bool(ff), "count": len(out), "items": out,
                   "current": read_choice()})
 
 
 async def h_preview(request):
-    items, _ = scan()
+    items, _ = await _scan()
     it = items.get(request.match_info["id"])
     if not it or not it["preview_path"]:
         raise web.HTTPNotFound()
@@ -634,11 +647,12 @@ async def h_preview(request):
 
 
 async def h_status(request):
-    items, _ = scan()
+    items, _ = await _scan()
     it = items.get(request.match_info["id"])
     if not it:
         raise web.HTTPNotFound()
-    return _json(dict(_state_for(it["id"]), ok=True))
+    s = await asyncio.get_running_loop().run_in_executor(None, _state_for, it["id"])
+    return _json(dict(s, ok=True))
 
 
 async def h_current(request):
@@ -646,7 +660,7 @@ async def h_current(request):
     c = read_choice()
     s = await loop.run_in_executor(None, _state_for, c["id"])
     if s.get("state") == "idle":   # chosen, but the conversion never ran (the bridge restarted meanwhile): start it again
-        items, _ = scan()
+        items, _ = await _scan()
         if c["id"] in items:
             s["state"] = await prepare(items[c["id"]])
     return _json(dict(s, ok=True, t=c["t"]))
@@ -657,27 +671,30 @@ async def h_choose(request):
         body = await request.json()
     except ValueError:
         body = {}
+    if not isinstance(body, dict):
+        body = {}
+    loop = asyncio.get_running_loop()
     wid = str(body.get("id") or "")
     if wid != "scenes":
-        items, _ = scan()
+        items, _ = await _scan()
         if wid not in items:
             return _json({"ok": False, "error": "That wallpaper isn't available."}, 404)
         it = items[wid]
-        if playable(it):
+        if await loop.run_in_executor(None, playable, it):
             await prepare(it)
     c = write_choice(wid, body.get("t"))
-    loop = asyncio.get_running_loop()
     s = await loop.run_in_executor(None, _state_for, wid)
     return _json(dict(s, ok=True, t=c["t"]))
 
 
 async def h_video(request):
     wid = request.match_info["id"]
-    items, _ = scan()
+    loop = asyncio.get_running_loop()
+    items, _ = await _scan()
     it = items.get(wid)
-    if not it or not playable(it):
+    if not it or not await loop.run_in_executor(None, playable, it):
         raise web.HTTPNotFound()
-    st, path = await asyncio.get_running_loop().run_in_executor(None, video_state, it)
+    st, path = await loop.run_in_executor(None, video_state, it)
     if st == "idle":
         await prepare(it)
         st = "preparing"

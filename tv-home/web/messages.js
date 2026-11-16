@@ -26,7 +26,7 @@
   function xhr(method, path, body) {
     return new Promise(function (resolve, reject) {
       var x = new XMLHttpRequest();
-      x.open(method, API + path + (TVID && method === "GET" ? (path.indexOf("?") < 0 ? "?" : "&") + "tv=" + TVID : ""));
+      x.open(method, API + path + (TVID ? (path.indexOf("?") < 0 ? "?" : "&") + "tv=" + TVID : ""));
       x.timeout = 6000;
       x.setRequestHeader("Content-Type", "application/json");
       x.onload = function () {
@@ -84,7 +84,7 @@
     $("msg-title").textContent = m.title;
     $("msg-when").textContent = when(m);
     var body = esc(m.summary);
-    if (m.items && m.items.length) body += "<ul>" + m.items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
+    if (Array.isArray(m.items) && m.items.length) body += "<ul>" + m.items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
     $("msg-body").innerHTML = body;
     $("msg-body").scrollTop = 0;
     var more = queue.length, foot = '<div class="msg-btn">OK</div>';
@@ -135,6 +135,10 @@
     var boot = document.getElementById("boot");
     if (boot && boot.parentNode && !boot.classList.contains("out")) { clearTimeout(showT); showT = setTimeout(maybeShow, 1500); return; }   // the boot screen is still up
     if (document.hidden) return;
+    // the wallpaper picker and the AirPods sheet take the keys before this file does (and the picker sits above it):
+    // a popup now could not be read or closed with OK, so it waits for the next check (15-45 s)
+    var wp = document.getElementById("wpick");
+    if ((wp && wp.classList.contains("on")) || (window.TVOS_AP && TVOS_AP.isOpen && TVOS_AP.isOpen())) return;
     var m = nextUnread();
     if (!m) return;
     if (Date.now() - lastKey < 1500) { clearTimeout(showT); showT = setTimeout(maybeShow, 1600); return; }   // never in the middle of a key press
@@ -163,7 +167,11 @@
     els.list.classList.add("on");
     if (!keepPos) fetchInbox();
   }
-  function closeList() { els.list.classList.remove("on"); view = "none"; setTimeout(maybeShow, 500); }
+  function closeList() {
+    els.list.classList.remove("on"); view = "none";
+    if (window.TVOS_HOME && TVOS_HOME.settings) TVOS_HOME.settings();   // the Settings row's "N new" count
+    setTimeout(maybeShow, 500);
+  }
 
   // ---------- keys ----------
   function isOk(e) { return e.key === "Enter" || e.keyCode === 13 || e.keyCode === 23 || e.keyCode === 32 || e.key === " "; }
@@ -213,7 +221,7 @@
   function fetchInbox() {
     lastFetch = Date.now();
     return xhr("GET", "/api/inbox").then(function (j) {
-      all = j.messages || []; unread = j.unread || 0;
+      all = Array.isArray(j.messages) ? j.messages.filter(function (m) { return m && typeof m === "object"; }) : []; unread = +j.unread || 0;
       if (view === "list") paintList();
       maybeShow();
     }, function () {});
@@ -221,7 +229,7 @@
   function start() {
     fetchInbox();
     try {
-      var es = new EventSource(API + "/api/events");
+      var es = new EventSource(API + "/api/events" + (TVID ? "?tv=" + TVID : ""));   // the bridge sends each TV only its own events
       es.addEventListener("inbox", function () { fetchInbox(); });
     } catch (e) {}
     setInterval(function () { if (!document.hidden && Date.now() - lastFetch > 45000) fetchInbox(); }, 15000);

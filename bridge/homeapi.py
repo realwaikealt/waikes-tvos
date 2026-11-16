@@ -69,6 +69,8 @@ async def h_perf_post(request):
         j = await request.json()
     except Exception:
         j = {}
+    if not isinstance(j, dict):   # a JSON list or number would crash the item assignment below
+        j = {}
     j["at"] = __import__("time").strftime("%H:%M:%S")
     _perf.append(j)
     del _perf[:-30]
