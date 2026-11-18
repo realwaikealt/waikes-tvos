@@ -770,3 +770,27 @@ button, a, .poster, .app-tile { -webkit-user-select: none; user-select: none; -w
 
 .fine-link, .as-chip, .chip.small { min-height: 44px; }
 .about-block .fine-link, .dl-open { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+
+/* ---- Lights centre ---- */
+.lt-head { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.lt-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+.lt-name b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.lt-name small { color: var(--ink-2); font-size: 13px; }
+.lt-name-edit { flex: 1; min-width: 0; }
+.lt-name-edit input { width: 100%; min-height: 44px; font: inherit; font-size: 17px; font-weight: 600; background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 12px; color: inherit; padding: 0 12px; }
+.lt-dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); flex: none; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08); }
+.lt-tile.lit .lt-dot { box-shadow: 0 0 12px 2px currentColor; }
+.lt-switch { position: relative; width: 52px; height: 32px; min-height: 32px; border-radius: 16px; border: 0; background: rgba(255, 255, 255, 0.18); flex: none; transition: background 0.25s var(--ease); cursor: pointer; padding: 0; }
+.lt-switch span { position: absolute; top: 2px; left: 2px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.25s var(--ease); }
+.lt-switch.on { background: #32d74b; }
+.lt-switch.on span { transform: translateX(20px); }
+.lt-switch::after { content: ""; position: absolute; inset: -6px -4px; }
+.lt-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; color: var(--ink-2); }
+.lt-range { flex: 1; min-width: 0; height: 44px; accent-color: #f2b24a; }
+.lt-swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.lt-sw { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); padding: 0; }
+.lt-sw.white.warm { background: #ffd9a0; }
+.lt-sw.white.cool { background: #dbe8ff; }
+.lt-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 15px; }
+.lt-opt span { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .lt-switch, .lt-switch span { transition: none; } }

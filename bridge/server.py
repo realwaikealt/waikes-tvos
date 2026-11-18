@@ -2264,6 +2264,8 @@ def make_app():
     health.routes(r, _sys.modules[__name__])
     import notify  # noqa: E402  (TV messages: "work finished" popups)
     notify.routes(r, _sys.modules[__name__])
+    import govee  # noqa: E402  (Govee lights centre, off unless switched on per TV)
+    govee.routes(r, _sys.modules[__name__])
     import features  # noqa: E402  (feature switches: /api/features)
     features.routes(r, _sys.modules[__name__])
     pcinput.routes(r, _sys.modules[__name__])   # PC mode: /api/pc/status, /mode, /input, /stream
@@ -2279,7 +2281,8 @@ def make_app():
         # Keep references so the loops are never garbage collected.
         app["loops"] = [asyncio.create_task(claude.background_loop()),
                         asyncio.create_task(history_loop()),
-                        asyncio.create_task(adbkeep.loop())]
+                        asyncio.create_task(adbkeep.loop()),
+                        asyncio.create_task(__import__("govee").loop(_sys.modules[__name__]))]
         for tv_id, t in TVS.items():
             t.on_change(lambda tv_id=tv_id: with_tv(tv_id, push_now))
             t.on_change(lambda tv_id=tv_id: with_tv(tv_id, _maybe_refresh_installed))

@@ -7,6 +7,7 @@ import { api, withTv } from './api.js';
 import { logoFor } from './appLogos.js';
 import { WebAppsBlock } from './WebApps.jsx';
 import { WallpaperBlock } from './Wallpapers.jsx';
+import { LightsRow, LightsSheet } from './Lights.jsx';
 import { DevLogBlock } from './DevLog.jsx';
 import { FeaturesBlock, useFeatures } from './Features.jsx';
 import { MessagesBlock } from './Messages.jsx';
@@ -539,6 +540,7 @@ function RestartBlock({ open }) {
 export const MoreSheet = forwardRef(function MoreSheet({ open, onClose, sleepEnds, onSleep, onKey, onText, sleepError, tvs, tvId, onTv, picture, pictureInfo, onPicture, onTvPage, onArrange, onPeople, onHealth }, ref) {
   const [typed, setTyped] = useState('');
   const [adv, setAdv] = useState(false);
+  const [lights, setLights] = useState(false);
   useEffect(() => { if (!open) setAdv(false); }, [open]);
   const liveTimer = useRef(null);
   const sheetEl = useRef(null);
@@ -614,6 +616,8 @@ export const MoreSheet = forwardRef(function MoreSheet({ open, onClose, sleepEnd
       )}
       {fon('webapps') && <WebAppsBlock open={open} />}
       {fon('wallpaper') && <WallpaperBlock open={open} />}
+      {feat.on.govee === true && <LightsRow onOpen={() => setLights(true)} />}
+      <LightsSheet open={lights} onClose={() => setLights(false)} />
 
       {(fon('messages') || fon('devlog')) && <h4 className="more-group-title">Messages and history</h4>}
       {fon('messages') && <MessagesBlock open={open} />}
