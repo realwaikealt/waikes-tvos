@@ -342,7 +342,8 @@ def _record(it):
     enc = _encoder(ff) if ff else None
     exe = we_exe()
     out = _rec_path(it)
-    title = "tvos-rec-%s" % re.sub(r"[^A-Za-z0-9]", "", it["id"])
+    # unique per run: two recordings of one wallpaper must never grab each other's window
+    title = "tvos-rec-%s-%d-%d" % (re.sub(r"[^A-Za-z0-9]", "", it["id"]), os.getpid(), int(time.time()))
     hwnd = 0
     copy = os.path.join(DATA_DIR, "clean", it["id"])
     try:
@@ -383,6 +384,9 @@ def _record(it):
             raise RuntimeError((r.stderr or "the recording failed").strip().splitlines()[-1][:200] if (r.stderr or "").strip() else "the recording failed")
         if _looks_black(ff, raw):
             raise RuntimeError("Wallpaper Engine drew nothing for this one")
+        got = float((probe(raw) or {}).get("seconds") or 0)
+        if got < secs + 2:   # the window closed early: a short clip would show as a jumpy or black background
+            raise RuntimeError("the recording stopped early (%d seconds). Pick it again." % got)
         wpclean.seamless_loop(ff, enc, raw, tmp, secs)
         os.replace(tmp, out)
         _jobs.pop(it["id"], None)

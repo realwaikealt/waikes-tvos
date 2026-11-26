@@ -191,7 +191,7 @@
       if (m && m.t > (s.t || 0) && m.id !== s.id) {   // the TV's own choice is newer (made while the PC was off): tell the bridge
         return post("/api/wallpaper", { id: m.id, t: m.t }).then(function (s2) { lastT = s2.t; apply(s2); });
       }
-      if (s.t !== lastT || (cur && cur.id !== s.id)) {
+      if (s.t !== lastT || (cur && (cur.id !== s.id || (s.url && cur.url !== s.url)))) {   // a new url = the video was made again
         lastT = s.t; remember(s.id, s.t);
         if (!cur || cur.id !== s.id || cur.state !== s.state || cur.url !== s.url) apply(s);
       }

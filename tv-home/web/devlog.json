@@ -808,6 +808,15 @@
    "details": [
     "bridge/wpclean.py records a cleaned copy of the scene (downloads are never changed) and blends the last 2 seconds into the start."
    ]
+  },
+  {
+   "id": "20261126-01",
+   "date": "2026-11-26",
+   "time": "00:25",
+   "version": "1.0.42",
+   "type": "fixed",
+   "title": "Short wallpaper recordings and stale wallpaper on TV",
+   "summary": "A recording can no longer be cut short by a second recorder, and a TV now switches to a wallpaper that was recorded again. Both TVs were updated and restarted, and watch history was cleared."
   }
  ],
  "board": [
