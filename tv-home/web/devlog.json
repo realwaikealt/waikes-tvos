@@ -829,6 +829,18 @@
    "details": [
     "Also in Settings > Lights. Only on the TV with Govee lights switched on."
    ]
+  },
+  {
+   "id": "20261126-03",
+   "date": "2026-11-26",
+   "time": "02:17",
+   "version": "1.0.44",
+   "type": "new",
+   "title": "Control Center on Asher's TV",
+   "summary": "One panel with the weather for the next hours and 5 days, plus big buttons for lights, sleep timer, wallpaper and more.",
+   "details": [
+    "New button on the top row. Only on Asher's TV."
+   ]
   }
  ],
  "board": [
@@ -1325,15 +1337,21 @@
   },
   {
    "id": "insp-ideas",
-   "status": "idea",
+   "status": "todo",
    "title": "Ideas from tvOS Launcher and WacOS",
    "summary": "Control Center, Now Playing screen with lyrics, clock screensavers, weather forecast panel, recent apps. Our own code only."
   },
   {
    "id": "wacos-permission",
-   "status": "todo",
+   "status": "parked",
    "title": "WacOS permission (waiting on the developer)",
    "summary": "Asked in github.com/renzyxx/WacOS/issues/127. Do not use any WacOS code unless the developer says yes there or updates LICENSE."
+  },
+  {
+   "id": "tv-control-center",
+   "status": "test",
+   "title": "Control Center on the TV",
+   "summary": "Try it with the remote: sleep timer, each tile, and Back."
   }
  ]
 }

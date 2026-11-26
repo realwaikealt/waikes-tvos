@@ -29,6 +29,7 @@ import store
 import taste
 import homeapi
 import imgproxy
+import forecast
 import tvassets
 import adbkeep  # keeps Wireless-debugging TVs on adb port 5555
 from tv import TV, TVUnavailable, intent_to_link
@@ -2225,6 +2226,7 @@ def make_app():
     r.add_get("/api/who", h_who_get)
     r.add_post("/api/who", h_who_set)
     r.add_get("/api/weather", h_weather)
+    forecast.routes(r)
     r.add_get("/api/config", h_config)
     r.add_get("/api/backup", h_backup_download)
     r.add_post("/api/backup/save", h_backup_save)

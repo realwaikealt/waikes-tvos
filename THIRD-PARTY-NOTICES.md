@@ -1,0 +1,31 @@
+# Third-party notices
+
+## WacOS (MIT snapshot)
+
+The TV Control Center (`tv-home/web/control.js`) takes layout ideas (a tile grid and temperature range bars in the forecast) from WacOS by renzyxx, from commit `2beced5` (2026-11-20), which was published under the MIT License below. It is written again in JavaScript for the TV. Later WacOS versions have a different, source-available license; nothing is taken from them. No WacOS or Apple icons, fonts, sounds or pictures are used.
+
+https://github.com/renzyxx/WacOS
+
+```
+MIT License
+
+Copyright (c) 2026 renzyxx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

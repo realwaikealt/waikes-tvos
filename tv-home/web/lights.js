@@ -213,7 +213,7 @@
     H.settings();
   }
   function key(e) {
-    if (!open) return;
+    if (!open || document.querySelector(".msg-ov.on") || (window.TVSS && window.TVSS.isOn())) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.type !== "keydown") return;
     var a = H.arrowOf(e);

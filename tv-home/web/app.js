@@ -25,7 +25,7 @@
   // read in readConfig() once the page starts (mock.js fills them in for previews). See docs/CONFIG.md.
   var CFG = {}, HOME = {}, TVCFG = {}, QUICK = [], SET = {}, SCENES_ALL = [], NOSCENES = false;
   var WXCFG = { lat: -33.8688, lon: 151.2093, place: "Sydney", timezone: "Australia/Sydney" };
-  var QUICK_ALL = ["sleep", "picture", "input", "picpage", "game", "ask", "lights", "settings"];
+  var QUICK_ALL = ["sleep", "picture", "input", "picpage", "game", "ask", "lights", "cc", "settings"];
   var CLOCK24 = false;
 
   // What this TV keeps for itself (app order, people order, new apps). Written to the
@@ -211,6 +211,7 @@
     // Ask Claude shows whenever the bridge has it switched on (unless hidden in Settings)
     if (CFG.ask && CFG.ask.enabled && QUICK.indexOf("ask") < 0 && !(SET.hide && SET.hide.indexOf("ask") >= 0)) QUICK.push("ask");
     if (featOn("govee") && QUICK.indexOf("lights") < 0) QUICK.push("lights");
+    if (featOn("controlcenter") && QUICK.indexOf("cc") < 0) QUICK.push("cc");
     if (QUICK.indexOf("settings") < 0) QUICK.push("settings");   // always there, so there is always a way back in
     // One look: the Night scenes. Old saved looks (tvhome.look, tvhome.look.hold, settings look/auto, home.look) are ignored.
     document.documentElement.classList.add("theme-night");
@@ -443,6 +444,7 @@
     if (SET.hide && SET.hide.length) q = q.filter(function (x) { return SET.hide.indexOf(x) < 0; });
     if (CFG.ask && CFG.ask.enabled && q.indexOf("ask") < 0 && !(SET.hide && SET.hide.indexOf("ask") >= 0)) q.push("ask");
     if (featOn("govee") && q.indexOf("lights") < 0) q.push("lights");
+    if (featOn("controlcenter") && q.indexOf("cc") < 0) q.push("cc");
     if (q.indexOf("settings") < 0) q.push("settings");
     return q;
   }
@@ -508,6 +510,7 @@
       if (q === "settings") return true;
       if (q === "ask") return askOn();
       if (q === "lights") return !OFFLINE && featOn("govee") && !!window.TVOS_LIGHTS;
+      if (q === "cc") return !OFFLINE && featOn("controlcenter") && !!window.TVOS_CC;
       if (q === "picpage" || q === "game") return !OFFLINE;
       if (q === "input") return !OFFLINE || nativeInputs();
       return false;
@@ -532,7 +535,7 @@
       if (oldK) vis.forEach(function (q) { if (oldK.split(",").indexOf(q) < 0) pulse($("q-" + q), "fresh"); });
     }
     $("quick").classList.toggle("none", !vis.length);
-    box.classList.toggle("tight", vis.length >= 6 && vis.indexOf("lights") >= 0);   // six round buttons would reach the date
+    box.classList.toggle("tight", vis.length >= 6 && (vis.indexOf("lights") >= 0 || vis.indexOf("cc") >= 0));   // six round buttons would reach the date
     quickEls = vis.map(function (q) { return $("q-" + q); });
     var m = minutesLeft();
     vis.forEach(function (q) {
@@ -551,6 +554,8 @@
         el.innerHTML = ICONS.game + "<span>Game mode</span>";
       } else if (q === "ask") {
         el.innerHTML = ICONS.ask + "<span>Ask Claude</span>";
+      } else if (q === "cc") {
+        el.innerHTML = ((window.TVOS_CC && TVOS_CC.icon) || "") + "<span>Control Center</span>";
       } else if (q === "lights") {
         el.innerHTML = ((window.TVOS_LIGHTS && TVOS_LIGHTS.icon) || "") + "<span>Lights</span>";
       } else if (q === "settings") {
@@ -623,6 +628,7 @@
     else if (q === "game") openTvPage("game");
     else if (q === "ask") openAsk();
     else if (q === "lights") { if (window.TVOS_LIGHTS) TVOS_LIGHTS.open(); }
+    else if (q === "cc") { if (window.TVOS_CC) TVOS_CC.open(); }
     else if (q === "settings") openSettings();
   }
   // ---------------- Ask Claude, on the TV ----------------
@@ -1263,20 +1269,20 @@
   function sceneOn(id) { return !NOSCENES && SCENES.some(function (x) { return x.id === id; }); }
   // Feature switches: id, label (mirrors bridge/features.py REGISTRY, so Settings works with the bridge off too)
   var FEATS = [["wallpaper", "Wallpaper Engine backgrounds"], ["messages", "TV messages"], ["devlog", "Dev log"],
-    ["startup", "Startup animation"], ["screensaver", "Screensaver"], ["ask", "Ask Claude"], ["webapps", "Web apps"], ["govee", "Govee lights"], ["streaming", "PC streaming (parked)"]];
+    ["startup", "Startup animation"], ["screensaver", "Screensaver"], ["ask", "Ask Claude"], ["webapps", "Web apps"], ["govee", "Govee lights"], ["controlcenter", "Control Center"], ["streaming", "PC streaming (parked)"]];
   function featOn(id) {
     var f = (window.COUCH_CONFIG && window.COUCH_CONFIG.features) || {};
-    return id === "streaming" || id === "govee" ? f[id] === true : f[id] !== false;   // these two are off unless switched on
+    return id === "streaming" || id === "govee" || id === "controlcenter" ? f[id] === true : f[id] !== false;   // these are off unless switched on
   }
   function featSet(id, on) {
     var c = window.COUCH_CONFIG = window.COUCH_CONFIG || {};
     c.features = c.features || {};
     c.features[id] = !!on;
-    if (id === "govee") { SET.govee_seen = 1; saveSet(); }
+    if (id === "govee" || id === "controlcenter") { SET[id + "_seen"] = 1; saveSet(); }
     if (id === "screensaver") { try { window.TVOS && TVOS.keep("tvhome.saver_on", on ? "1" : "0"); } catch (e) {} }
     api("POST", "/api/features", { id: id, on: !!on }).catch(function (e) { setFlash = "Couldn't save that: " + e.message; renderSettings(); });
     // Rows, popups and the animation read the switch when they run; tiles and the Ask button are built at start.
-    setFlash = (id === "ask" || id === "webapps" || id === "streaming" || id === "govee") ? "Saved. Restart the home to see it on the dock (Settings > Developer, or restart from the phone)." : "";
+    setFlash = (id === "ask" || id === "webapps" || id === "streaming" || id === "govee" || id === "controlcenter") ? "Saved. Restart the home to see it on the dock (Settings > Developer, or restart from the phone)." : "";
     renderSettings();
   }
   function setRows() {
@@ -1343,7 +1349,7 @@
       rows.push({ k: "!reset", label: "Put all settings back", action: "Reset" });
     }
     FEATS.forEach(function (f) {
-      if (f[0] === "govee" && !featOn("govee") && !SET.govee_seen) return;   // only on a TV that has had lights
+      if ((f[0] === "govee" || f[0] === "controlcenter") && !featOn(f[0]) && !SET[f[0] + "_seen"]) return;   // only on a TV that has had it
       rows.push({ k: "feat:" + f[0], label: f[1], cur: featOn(f[0]) ? 1 : 0, opts: [[1, "On"], [0, "Off"]] });
     });
     var HIDE = { wallpaper: ["!wp"], startup: ["startup", "!startplay", "!startreplay"], screensaver: ["saver", "!saverplay"], devlog: ["!devlog"], messages: ["!messages"] };
@@ -1517,7 +1523,9 @@
     },
     flash: function (m) { setFlash = m || ""; if (zone === "settings") renderSettings(); },
     settings: function () { if (zone === "settings") renderSettings(); },
-    isOk: isOk, isBack: isBack, arrowOf: arrowOf
+    isOk: isOk, isBack: isBack, arrowOf: arrowOf,
+    featOn: featOn, gearIcon: ICONS.gear, unit: tempUnit, wxIcon: wxIcon, openSettings: function () { openSettings(); },
+    sleepEnds: function (ms) { sleepEnds = ms || null; if (quickReady) renderQuick(); }
   };
   function changeSet(dir) {
     var r = setRows()[setI];
