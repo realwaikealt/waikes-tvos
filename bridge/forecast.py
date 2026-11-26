@@ -24,8 +24,24 @@ def shape(j):
     days = [{"at": t + off, "high": day["temperature_2m_max"][i], "low": day["temperature_2m_min"][i],
              "code": day["weather_code"][i], "rain": day["precipitation_probability_max"][i] or 0}
             for i, t in enumerate(day["time"][:5])]
-    return {"temp": cur["temperature_2m"], "feels": cur.get("apparent_temperature"), "code": int(cur["weather_code"]),
+    def first(k):   # today's sunrise or sunset, as local time
+        v = (day.get(k) or [None])[0]
+        return v + off if v else None
+    return {"sunrise": first("sunrise"), "sunset": first("sunset"), "temp": cur["temperature_2m"], "feels": cur.get("apparent_temperature"), "code": int(cur["weather_code"]),
             "is_day": bool(cur.get("is_day")), "hours": hours, "days": days}
+
+
+async def air(w):
+    """The US air quality index now, or None."""
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=8)) as s:
+            async with s.get("https://air-quality-api.open-meteo.com/v1/air-quality",
+                             params={"latitude": str(w["lat"]), "longitude": str(w["lon"]), "current": "us_aqi"}) as r:
+                v = (await r.json())["current"]["us_aqi"]
+        return None if v is None else int(v)
+    except Exception as e:
+        log.warning("air quality: %s", e)
+        return None
 
 
 async def get():
@@ -35,12 +51,13 @@ async def get():
     params = {"latitude": str(w["lat"]), "longitude": str(w["lon"]), "timezone": w["timezone"], "forecast_days": "5",
               "timeformat": "unixtime", "current": "temperature_2m,apparent_temperature,weather_code,is_day",
               "hourly": "temperature_2m,weather_code,is_day,precipitation_probability",
-              "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"}
+              "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"}
     try:
         async with ClientSession(timeout=ClientTimeout(total=8)) as s:
             async with s.get("https://api.open-meteo.com/v1/forecast", params=params) as r:
                 data = shape(await r.json())
         data["place"] = w["place"]
+        data["aqi"] = await air(w)
         _cache.update(at=time.time(), data=data)
     except Exception as e:   # keep the last good one
         log.warning("forecast: %s", e)

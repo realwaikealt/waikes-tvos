@@ -29,3 +29,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Online services used by the "New extras"
+
+No code or files from these are copied into this project; the bridge asks them for data while it runs.
+
+- Paintings: Cleveland Museum of Art Open Access API, only works marked CC0.
+- Song length and album: MusicBrainz. Only the song title and artist are sent.
+- Album covers: Cover Art Archive. The cover pictures belong to their owners; they are cached on this computer for display only and are not part of the project.
+- Sunrise, sunset and air quality: Open-Meteo.
+
+The click sounds are made in code (`tv-home/web/feel.js`); there are no sound files. No lyrics are downloaded: the music screen only shows `.lrc` files you add yourself.

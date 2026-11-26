@@ -841,6 +841,19 @@
    "details": [
     "New button on the top row. Only on Asher's TV."
    ]
+  },
+  {
+   "id": "20261126-04",
+   "date": "2026-11-26",
+   "time": "12:01",
+   "version": "1.0.45",
+   "type": "new",
+   "title": "Clocks, art, Now Playing and more on Asher's TV",
+   "summary": "New screensaver clocks and museum art, an editable Control Center, a Now Playing screen, click sounds, a bigger dock zoom and a welcome screen.",
+   "details": [
+    "Only on Asher's TV (the New extras switch).",
+    "Now Playing still needs a test with a real song. Lyrics only show from files you add yourself."
+   ]
   }
  ],
  "board": [
@@ -1352,6 +1365,18 @@
    "status": "test",
    "title": "Control Center on the TV",
    "summary": "Try it with the remote: sleep timer, each tile, and Back."
+  },
+  {
+   "id": "tv-extras",
+   "status": "test",
+   "title": "New extras on Asher's TV",
+   "summary": "Try the welcome screen, screensaver styles, Control Center Edit, dock zoom and click sounds with the remote."
+  },
+  {
+   "id": "tv-nowplaying",
+   "status": "test",
+   "title": "Now Playing with real music",
+   "summary": "Play a song in Spotify, then press Home: a pill and a music button should appear."
   }
  ]
 }

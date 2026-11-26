@@ -26,6 +26,7 @@ REGISTRY = [
     ("webapps", "Web apps", "Websites as TV tiles, and the phone's Web apps block.", True),
     ("govee", "Govee lights", "The lights centre: control your Govee lights and make them follow the wallpaper. Needs LAN Control on in the Govee Home app.", False),
     ("controlcenter", "Control Center", "A panel on the TV with the weather ahead and big tiles: lights, sleep timer, wallpaper, screensaver, messages, settings.", False),
+    ("extras", "New extras", "Clock and art screensavers, click sounds, the bigger dock zoom, the welcome screen and Now Playing.", False),
     ("streaming", "PC streaming (parked)", "Vidbox streaming from the PC. Needs Sunshine and Moonlight.", False),
 ]
 _IDS = [r[0] for r in REGISTRY]

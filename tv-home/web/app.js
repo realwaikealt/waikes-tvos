@@ -25,7 +25,7 @@
   // read in readConfig() once the page starts (mock.js fills them in for previews). See docs/CONFIG.md.
   var CFG = {}, HOME = {}, TVCFG = {}, QUICK = [], SET = {}, SCENES_ALL = [], NOSCENES = false;
   var WXCFG = { lat: -33.8688, lon: 151.2093, place: "Sydney", timezone: "Australia/Sydney" };
-  var QUICK_ALL = ["sleep", "picture", "input", "picpage", "game", "ask", "lights", "cc", "settings"];
+  var QUICK_ALL = ["sleep", "picture", "input", "picpage", "game", "ask", "music", "lights", "cc", "settings"];
   var CLOCK24 = false;
 
   // What this TV keeps for itself (app order, people order, new apps). Written to the
@@ -210,6 +210,8 @@
     if (SET.hide && SET.hide.length) QUICK = QUICK.filter(function (q) { return SET.hide.indexOf(q) < 0; });
     // Ask Claude shows whenever the bridge has it switched on (unless hidden in Settings)
     if (CFG.ask && CFG.ask.enabled && QUICK.indexOf("ask") < 0 && !(SET.hide && SET.hide.indexOf("ask") >= 0)) QUICK.push("ask");
+    if (featOn("extras") && QUICK.indexOf("music") < 0) QUICK.push("music");   // shows only while music is on
+    document.documentElement.classList.toggle("extras", featOn("extras"));
     if (featOn("govee") && QUICK.indexOf("lights") < 0) QUICK.push("lights");
     if (featOn("controlcenter") && QUICK.indexOf("cc") < 0) QUICK.push("cc");
     if (QUICK.indexOf("settings") < 0) QUICK.push("settings");   // always there, so there is always a way back in
@@ -443,6 +445,7 @@
     var q = (TVCFG.quick || ["sleep", "picture"]).filter(function (x, i, a) { return QUICK_ALL.indexOf(x) >= 0 && a.indexOf(x) === i; });
     if (SET.hide && SET.hide.length) q = q.filter(function (x) { return SET.hide.indexOf(x) < 0; });
     if (CFG.ask && CFG.ask.enabled && q.indexOf("ask") < 0 && !(SET.hide && SET.hide.indexOf("ask") >= 0)) q.push("ask");
+    if (featOn("extras") && q.indexOf("music") < 0) q.push("music");
     if (featOn("govee") && q.indexOf("lights") < 0) q.push("lights");
     if (featOn("controlcenter") && q.indexOf("cc") < 0) q.push("cc");
     if (q.indexOf("settings") < 0) q.push("settings");
@@ -511,6 +514,7 @@
       if (q === "ask") return askOn();
       if (q === "lights") return !OFFLINE && featOn("govee") && !!window.TVOS_LIGHTS;
       if (q === "cc") return !OFFLINE && featOn("controlcenter") && !!window.TVOS_CC;
+      if (q === "music") return !OFFLINE && featOn("extras") && !!(window.TVOS_MUSIC && TVOS_MUSIC.now());
       if (q === "picpage" || q === "game") return !OFFLINE;
       if (q === "input") return !OFFLINE || nativeInputs();
       return false;
@@ -535,7 +539,7 @@
       if (oldK) vis.forEach(function (q) { if (oldK.split(",").indexOf(q) < 0) pulse($("q-" + q), "fresh"); });
     }
     $("quick").classList.toggle("none", !vis.length);
-    box.classList.toggle("tight", vis.length >= 6 && (vis.indexOf("lights") >= 0 || vis.indexOf("cc") >= 0));   // six round buttons would reach the date
+    box.classList.toggle("tight", vis.length >= 6 && (vis.indexOf("lights") >= 0 || vis.indexOf("cc") >= 0 || vis.indexOf("music") >= 0));   // six round buttons would reach the date
     quickEls = vis.map(function (q) { return $("q-" + q); });
     var m = minutesLeft();
     vis.forEach(function (q) {
@@ -554,6 +558,8 @@
         el.innerHTML = ICONS.game + "<span>Game mode</span>";
       } else if (q === "ask") {
         el.innerHTML = ICONS.ask + "<span>Ask Claude</span>";
+      } else if (q === "music") {
+        el.innerHTML = ((window.TVOS_MUSIC && TVOS_MUSIC.icon) || "") + "<span>Now Playing</span>";
       } else if (q === "cc") {
         el.innerHTML = ((window.TVOS_CC && TVOS_CC.icon) || "") + "<span>Control Center</span>";
       } else if (q === "lights") {
@@ -629,6 +635,7 @@
     else if (q === "ask") openAsk();
     else if (q === "lights") { if (window.TVOS_LIGHTS) TVOS_LIGHTS.open(); }
     else if (q === "cc") { if (window.TVOS_CC) TVOS_CC.open(); }
+    else if (q === "music") { if (window.TVOS_MUSIC) TVOS_MUSIC.open(); }
     else if (q === "settings") openSettings();
   }
   // ---------------- Ask Claude, on the TV ----------------
@@ -1247,7 +1254,7 @@
   ];
   function catOf(k) {
     if (k === "clock" || k === "unit" || k === "date") return "clock";
-    if (k === "secs" || k === "bg" || k === "light" || k === "startup" || k === "!startplay" || k === "saver" || k === "!saverplay" || k === "!wp" || k === "!lights" || k.indexOf("scene:") === 0) return "look";
+    if (k === "secs" || k === "bg" || k === "light" || k === "startup" || k === "!startplay" || k === "saver" || k === "!saverplay" || k === "!wp" || k === "!lights" || k === "saverStyle" || k === "sounds" || k === "!music" || k === "!welcome" || k.indexOf("scene:") === 0) return "look";
     if (k === "dock" || k.indexOf("arr:") === 0 || k.indexOf("!web") === 0 || k === "!airpods") return "apps";
     if (k.indexOf("q:") === 0 || k === "!picpage" || k === "!game") return "buttons";
     if (k === "!devlog" || k === "!messages") return "inbox";
@@ -1269,20 +1276,21 @@
   function sceneOn(id) { return !NOSCENES && SCENES.some(function (x) { return x.id === id; }); }
   // Feature switches: id, label (mirrors bridge/features.py REGISTRY, so Settings works with the bridge off too)
   var FEATS = [["wallpaper", "Wallpaper Engine backgrounds"], ["messages", "TV messages"], ["devlog", "Dev log"],
-    ["startup", "Startup animation"], ["screensaver", "Screensaver"], ["ask", "Ask Claude"], ["webapps", "Web apps"], ["govee", "Govee lights"], ["controlcenter", "Control Center"], ["streaming", "PC streaming (parked)"]];
+    ["startup", "Startup animation"], ["screensaver", "Screensaver"], ["ask", "Ask Claude"], ["webapps", "Web apps"], ["govee", "Govee lights"], ["controlcenter", "Control Center"], ["extras", "New extras"], ["streaming", "PC streaming (parked)"]];
   function featOn(id) {
     var f = (window.COUCH_CONFIG && window.COUCH_CONFIG.features) || {};
-    return id === "streaming" || id === "govee" || id === "controlcenter" ? f[id] === true : f[id] !== false;   // these are off unless switched on
+    return id === "streaming" || id === "govee" || id === "controlcenter" || id === "extras" ? f[id] === true : f[id] !== false;   // these are off unless switched on
   }
   function featSet(id, on) {
     var c = window.COUCH_CONFIG = window.COUCH_CONFIG || {};
     c.features = c.features || {};
     c.features[id] = !!on;
-    if (id === "govee" || id === "controlcenter") { SET[id + "_seen"] = 1; saveSet(); }
+    if (id === "govee" || id === "controlcenter" || id === "extras") { SET[id + "_seen"] = 1; saveSet(); }
+    if (id === "extras") document.documentElement.classList.toggle("extras", !!on);
     if (id === "screensaver") { try { window.TVOS && TVOS.keep("tvhome.saver_on", on ? "1" : "0"); } catch (e) {} }
     api("POST", "/api/features", { id: id, on: !!on }).catch(function (e) { setFlash = "Couldn't save that: " + e.message; renderSettings(); });
     // Rows, popups and the animation read the switch when they run; tiles and the Ask button are built at start.
-    setFlash = (id === "ask" || id === "webapps" || id === "streaming" || id === "govee" || id === "controlcenter") ? "Saved. Restart the home to see it on the dock (Settings > Developer, or restart from the phone)." : "";
+    setFlash = (id === "ask" || id === "webapps" || id === "streaming" || id === "govee" || id === "controlcenter" || id === "extras") ? "Saved. Restart the home to see it on the dock (Settings > Developer, or restart from the phone)." : "";
     renderSettings();
   }
   function setRows() {
@@ -1304,6 +1312,12 @@
     ];
     if (window.TVOS_WP) rows.push({ k: "!wp", label: "Wallpaper", action: window.TVOS_WP.label() });
     if (window.TVOS_LIGHTS && !OFFLINE && featOn("govee")) rows.push({ k: "!lights", label: "Lights", action: "Open" });
+    if (featOn("extras") && window.TVSS) {
+      rows.push({ k: "saverStyle", label: "Screensaver style", cur: TVSS.chosen(), opts: TVSS.styles });
+      rows.push({ k: "sounds", label: "Click sounds", cur: String(SET.sounds) === "0" ? 0 : 1, opts: [[1, "On"], [0, "Off"]] });
+      if (!OFFLINE && window.TVOS_MUSIC) rows.push({ k: "!music", label: "Now Playing", action: "Open" });
+      if (window.TVOS_WELCOME) rows.push({ k: "!welcome", label: "Show welcome", action: "Show" });
+    }
     SCENES_ALL.forEach(function (sc) {
       rows.push({ k: "scene:" + sc.id, label: "Scene: " + (SCENE_NAMES[sc.id] || sc.id), cur: sceneOn(sc.id) ? 1 : 0, opts: [[1, "On"], [0, "Off"]] });
     });
@@ -1349,10 +1363,10 @@
       rows.push({ k: "!reset", label: "Put all settings back", action: "Reset" });
     }
     FEATS.forEach(function (f) {
-      if ((f[0] === "govee" || f[0] === "controlcenter") && !featOn(f[0]) && !SET[f[0] + "_seen"]) return;   // only on a TV that has had it
+      if ((f[0] === "govee" || f[0] === "controlcenter" || f[0] === "extras") && !featOn(f[0]) && !SET[f[0] + "_seen"]) return;   // only on a TV that has had it
       rows.push({ k: "feat:" + f[0], label: f[1], cur: featOn(f[0]) ? 1 : 0, opts: [[1, "On"], [0, "Off"]] });
     });
-    var HIDE = { wallpaper: ["!wp"], startup: ["startup", "!startplay", "!startreplay"], screensaver: ["saver", "!saverplay"], devlog: ["!devlog"], messages: ["!messages"] };
+    var HIDE = { wallpaper: ["!wp"], startup: ["startup", "!startplay", "!startreplay"], screensaver: ["saver", "!saverplay", "saverStyle"], devlog: ["!devlog"], messages: ["!messages"] };
     rows = rows.filter(function (r) {
       for (var id in HIDE) if (!featOn(id) && HIDE[id].indexOf(r.k) >= 0) return false;
       return true;
@@ -1525,6 +1539,14 @@
     settings: function () { if (zone === "settings") renderSettings(); },
     isOk: isOk, isBack: isBack, arrowOf: arrowOf,
     featOn: featOn, gearIcon: ICONS.gear, unit: tempUnit, wxIcon: wxIcon, openSettings: function () { openSettings(); },
+    renderQuick: function () {
+      if (!quickReady) return;
+      var held = zone === "quick" && quickEls[qi] ? quickEls[qi].id : null;
+      renderQuick();
+      if (zone !== "quick") return;
+      for (var i = 0; i < quickEls.length; i++) if (quickEls[i].id === held) qi = i;
+      paintFocus();
+    },
     sleepEnds: function (ms) { sleepEnds = ms || null; if (quickReady) renderQuick(); }
   };
   function changeSet(dir) {
@@ -1536,7 +1558,7 @@
     var next = r.opts[(at + dir + r.opts.length) % r.opts.length][0];
     if (r.k.indexOf("dev:") === 0) { devChange(r, next); return; }
     if (r.k.indexOf("feat:") === 0) { featSet(r.k.slice(5), !!+next); return; }
-    if (r.k === "clock" || r.k === "unit" || r.k === "date" || r.k === "secs" || r.k === "dock" || r.k === "startup" || r.k === "saver") { SET[r.k] = next; saveSet(); }
+    if (r.k === "clock" || r.k === "unit" || r.k === "date" || r.k === "secs" || r.k === "dock" || r.k === "startup" || r.k === "saver" || r.k === "saverStyle" || r.k === "sounds") { SET[r.k] = next; saveSet(); }
     else if (r.k === "bg") { SET.bg = next === "black" ? "black" : "scenes"; saveSet(); if (window.TVBG) TVBG.apply(); }
     else if (r.k === "light") { SET.light = +next ? 1 : 0; saveSet(); if (window.TVOS_WP && TVOS_WP.refresh) TVOS_WP.refresh(); }
     else if (r.k.indexOf("arr:") === 0) { arrSet(r.k.slice(4), next); }
@@ -1623,6 +1645,12 @@
     if (r.k === "!rhome") { runRestart("home"); return; }
     if (r.k === "!wp") { if (window.TVOS_WP) TVOS_WP.open(); return; }
     if (r.k === "!lights") { if (window.TVOS_LIGHTS) TVOS_LIGHTS.open(); return; }
+    if (r.k === "!music" || r.k === "!welcome") {
+      var screen = r.k === "!music" ? window.TVOS_MUSIC : window.TVOS_WELCOME;
+      closeSettings();
+      setTimeout(function () { if (screen) screen.open(); }, 0);
+      return;
+    }
     if (r.k === "!saverplay") {
       closeSettings();
       setTimeout(function () { if (window.TVSS) TVSS.start(); }, 450);
@@ -2170,7 +2198,7 @@
 
   // ---------------- focus ----------------
   function clearFocus() {
-    shelfEls.concat(gridEls, quickEls).forEach(function (el) { if (el) el.classList.remove("focus"); });
+    shelfEls.concat(gridEls, quickEls).forEach(function (el) { if (el) el.classList.remove("focus", "near-l", "near-r"); });
     $("people").classList.remove("focus");
     Array.prototype.forEach.call($("people").children, function (el) { el.classList.remove("focus"); });
   }
@@ -2214,7 +2242,11 @@
     } else {
       zone = "grid";
       g = Math.max(0, Math.min(g, gridEls.length - 1));
-      if (gridEls[g]) gridEls[g].classList.add("focus");
+      if (gridEls[g]) {
+        gridEls[g].classList.add("focus");
+        if (gridEls[g - 1]) gridEls[g - 1].classList.add("near-l");
+        if (gridEls[g + 1]) gridEls[g + 1].classList.add("near-r");
+      }
     }
     renderHint();
   }
