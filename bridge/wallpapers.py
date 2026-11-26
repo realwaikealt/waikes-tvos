@@ -27,6 +27,7 @@ import time
 from aiohttp import web
 
 import config
+import wpclean
 
 DATA_DIR = os.path.join(config.DATA, "wallpapers")
 CHOICE_FILE = os.path.join(config.DATA, "wallpaper.json")
@@ -98,6 +99,13 @@ def _folder_size(folder, cap_files=2000):
     return total
 
 
+def _added(folder):
+    try:
+        return os.path.getctime(folder)
+    except OSError:
+        return 0
+
+
 def _item(folder, wid, source):
     pj = _load_project(folder)
     if not pj:
@@ -128,7 +136,7 @@ def _item(folder, wid, source):
     return {
         "id": wid, "title": str(pj.get("title") or wid)[:120], "type": typ or "other", "source": source,
         "folder": folder, "preview_path": prev_path, "video_path": video_path, "rating": rating,
-        "size_mb": round(_folder_size(folder) / 1048576, 1),
+        "size_mb": round(_folder_size(folder) / 1048576, 1), "added": int(_added(folder)),
     }
 
 
@@ -297,7 +305,8 @@ def _rec_path(it):
         m = int(os.path.getmtime(os.path.join(it["folder"], "project.json")))
     except OSError:
         m = 0
-    return os.path.join(DATA_DIR, "%s-rec-1080p-%d.mp4" % (it["id"], m))
+    tag = "-clean" if it["type"] == "scene" and wpclean.clutter(it["folder"]) else ""
+    return os.path.join(DATA_DIR, "%s-rec-1080p-%d-loop%s.mp4" % (it["id"], m, tag))
 
 
 def _find_window(title):
@@ -335,6 +344,7 @@ def _record(it):
     out = _rec_path(it)
     title = "tvos-rec-%s" % re.sub(r"[^A-Za-z0-9]", "", it["id"])
     hwnd = 0
+    copy = os.path.join(DATA_DIR, "clean", it["id"])
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
         for old in glob.glob(os.path.join(DATA_DIR, it["id"] + "-rec-*.mp4")):
@@ -344,8 +354,12 @@ def _record(it):
                 except OSError:
                     pass
         tmp = out + ".part.mp4"
+        raw = out + ".raw.mp4"
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        subprocess.Popen([exe, "-control", "openWallpaper", "-file", os.path.join(it["folder"], "project.json"),
+        project = os.path.join(it["folder"], "project.json")
+        if it["type"] == "scene" and wpclean.clutter(it["folder"]):
+            project = wpclean.clean_copy(it["folder"], copy)
+        subprocess.Popen([exe, "-control", "openWallpaper", "-file", project,
                           "-playInWindow", title, "-width", "1920", "-height", "1080"], creationflags=flags)
         end = time.time() + 40
         while time.time() < end and not hwnd:
@@ -357,19 +371,19 @@ def _record(it):
         secs = int(config.CONFIG.get("wallpaper_record_seconds") or 20)
         src = "gfxcapture=window_title=%s:capture_cursor=0:max_framerate=30,hwdownload,format=bgra," % title
         src += "scale=1920:1080:flags=bicubic,fps=30,format=yuv420p"
-        cmd = [ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", src, "-t", str(secs), "-an",
+        cmd = [ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", src, "-t", str(secs + 3), "-an",
                "-c:v", enc, "-b:v", "7000k", "-maxrate", "9000k", "-bufsize", "14000k", "-g", "60",
                "-movflags", "+faststart"]
         if enc == "libx264":
             cmd += ["-preset", "veryfast", "-profile:v", "high", "-level", "4.1", "-threads", "2"]
-        cmd += [tmp]
+        cmd += [raw]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=secs + 120, creationflags=flags | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0),
                            encoding="utf-8", errors="replace")
-        if r.returncode != 0 or not os.path.isfile(tmp) or os.path.getsize(tmp) < 50000:
+        if r.returncode != 0 or not os.path.isfile(raw) or os.path.getsize(raw) < 50000:
             raise RuntimeError((r.stderr or "the recording failed").strip().splitlines()[-1][:200] if (r.stderr or "").strip() else "the recording failed")
-        if _looks_black(ff, tmp):
-            os.remove(tmp)
+        if _looks_black(ff, raw):
             raise RuntimeError("Wallpaper Engine drew nothing for this one")
+        wpclean.seamless_loop(ff, enc, raw, tmp, secs)
         os.replace(tmp, out)
         _jobs.pop(it["id"], None)
     except Exception as e:  # noqa: BLE001
@@ -377,6 +391,12 @@ def _record(it):
     finally:
         if hwnd or _find_window(title):
             _close_window(hwnd or _find_window(title))
+            time.sleep(1.5)   # let Wallpaper Engine let go of the copy
+        shutil.rmtree(copy, ignore_errors=True)
+        try:
+            os.remove(out + ".raw.mp4")
+        except OSError:
+            pass
         _worker_busy = False
 
 
@@ -604,7 +624,10 @@ def _state_for(wid):
         st, detail = video_state(it)
         d = {"id": wid, "kind": "video", "state": st, "poster": "/api/wallpapers/%s/still" % wid}
         if st == "ready":
-            d["url"] = "/wp/%s.mp4" % wid
+            try:   # the number changes when the file is made again, so the TV never plays a cached old one
+                d["url"] = "/wp/%s.mp4?v=%d" % (wid, int(os.path.getmtime(detail)))
+            except (OSError, TypeError):
+                d["url"] = "/wp/%s.mp4" % wid
         if st == "error":
             d["detail"] = detail
         return d
@@ -625,6 +648,7 @@ def _listing(refresh):
             continue
         out.append({"id": it["id"], "title": it["title"], "type": it["type"], "source": it["source"],
                     "rating": it["rating"], "size_mb": it["size_mb"], "video": playable(it), "rec": capturable(it),
+                    "added": it["added"], "fresh": bool(it["source"] == "workshop" and time.time() - it["added"] < 14 * 86400),
                     "preview": "/api/wallpapers/%s/thumb" % it["id"]})
     out.sort(key=lambda x: (0 if x["video"] and not x["rec"] else (1 if x["video"] else 2), x["title"].lower()))
     return out, engine, find_ffmpeg()

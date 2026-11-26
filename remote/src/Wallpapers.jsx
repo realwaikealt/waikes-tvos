@@ -20,7 +20,7 @@ export function WallpaperBlock({ open }) {
   useEffect(() => {
     if (!open) return undefined;
     let dead = false;
-    api.wallpapers().then((j) => { if (!dead) { setData(j); setCur(j.current ? { id: j.current.id } : null); } },
+    api.wallpapers(true).then((j) => { if (!dead) { setData(j); setCur(j.current ? { id: j.current.id } : null); } },
       () => { if (!dead) setData({ items: [], engine: false, error: true }); });
     api.wallpaperNow().then((s) => { if (!dead) setCur(s); }, () => {});
     return () => { dead = true; clearTimeout(poll.current); };
@@ -46,7 +46,9 @@ export function WallpaperBlock({ open }) {
   };
 
   const items = useMemo(() => {
-    const list = (data?.items || []).filter((x) => (filter === 'video' ? x.video : filter === 'picture' ? !x.video : true));
+    const all = data?.items || [];
+    const list = filter === 'new' ? [...all].sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 30)
+      : all.filter((x) => (filter === 'video' ? x.video : filter === 'picture' ? !x.video : true));
     const s = q.trim().toLowerCase();
     return s ? list.filter((x) => x.title.toLowerCase().includes(s)) : list;
   }, [data, filter, q]);
@@ -67,7 +69,7 @@ export function WallpaperBlock({ open }) {
       <h3><Ic.Screen size={16} /> Wallpaper</h3>
       <p className="note" style={{ marginTop: 0 }}>Now: <b>{currentTitle}</b></p>
       <div className="chips-row" role="radiogroup" aria-label="Kind">
-        {[['video', 'Videos'], ['picture', 'Pictures']].map(([k, label]) => (
+        {[['video', 'Videos'], ['new', 'Newest'], ['picture', 'Pictures']].map(([k, label]) => (
           <button key={k} role="radio" aria-checked={filter === k} className={`chip glass ${filter === k ? 'on' : ''}`} onClick={() => { tick(); setFilter(k); }}>{label}</button>
         ))}
         <button className={`chip glass ${current === 'scenes' ? 'on' : ''}`} disabled={busy === 'scenes'} onClick={() => pick('scenes')}>Built-in</button>

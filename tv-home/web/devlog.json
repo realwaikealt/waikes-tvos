@@ -766,6 +766,48 @@
    "details": [
     "Also: web apps no longer crash on Asher's TV, the screensaver waits properly after turning the TV on, less wasted work when nothing is happening, safer handling of app names and web addresses. Installed on Asher's TV only."
    ]
+  },
+  {
+   "id": "20261115-03",
+   "date": "2026-11-15",
+   "time": "23:03",
+   "version": "1.0.42",
+   "type": "new",
+   "title": "Asher's TV keeps its ADB connection after a restart",
+   "summary": "The TV turns wireless debugging back on by itself after a restart, and the PC reconnects and locks it to a fixed port within a minute. No more hunting for the new code."
+  },
+  {
+   "id": "20261117-01",
+   "date": "2026-11-17",
+   "time": "22:27",
+   "version": "1.0.42",
+   "type": "fixed",
+   "title": "Screensaver no longer kicks you off an HDMI input",
+   "summary": "If you are on the Xbox (another HDMI input) and the TV sits idle, the screensaver no longer jumps in and switches you back to the home screen."
+  },
+  {
+   "id": "20261117-02",
+   "date": "2026-11-17",
+   "time": "22:36",
+   "version": "1.0.42",
+   "type": "new",
+   "title": "Lights centre for Govee lights",
+   "summary": "Asher's TV can now control your Govee light from the phone remote, and the light can follow the colours of the wallpaper. Switch it on in Features.",
+   "details": [
+    "Uses the Govee LAN API (no cloud). Phone remote > More > Lights: power, brightness, colours, Follow the wallpaper. Off by default per TV."
+   ]
+  },
+  {
+   "id": "20261125-01",
+   "date": "2026-11-25",
+   "time": "23:28",
+   "version": "1.0.42",
+   "type": "improved",
+   "title": "Wallpapers record clean and loop smoothly",
+   "summary": "Recorded wallpapers now leave out clocks, dates, text, song players and sound bars, and no longer jump when they start over. There is a new Newest tab for fresh downloads.",
+   "details": [
+    "bridge/wpclean.py records a cleaned copy of the scene (downloads are never changed) and blends the last 2 seconds into the start."
+   ]
   }
  ],
  "board": [
@@ -1217,6 +1259,42 @@
    "status": "test",
    "title": "New logo on the real TV",
    "summary": "Look at startup, About, banner and app icon after the next install (APK built, not installed, waiting for Asher's OK)."
+  },
+  {
+   "id": "ss-hdmi",
+   "status": "test",
+   "title": "Screensaver over HDMI",
+   "summary": "Sit on the Xbox HDMI input past the screensaver time on the Butler TV: it must NOT switch back. Not seen on a real TV yet (fix skips the saver when the TV's own input app is in front)."
+  },
+  {
+   "id": "govee-more",
+   "status": "idea",
+   "title": "Lights: TV screen and more modes",
+   "summary": "A Lights screen on Asher's TV itself, scenes and music modes, more light brands."
+  },
+  {
+   "id": "govee-ui-check",
+   "status": "test",
+   "title": "Check the phone Lights page",
+   "summary": "Open More > Lights on the phone: power, colours, Follow the wallpaper. Not looked at on a real phone yet."
+  },
+  {
+   "id": "ss-hdmi-final",
+   "status": "test",
+   "title": "Xbox screensaver result",
+   "summary": "Butler TV sat on the Xbox input (com.tcl.tv) without the screensaver taking over so far; confirm after a full idle period."
+  },
+  {
+   "id": "wp-clean-loop",
+   "status": "test",
+   "title": "Clean wallpapers and smooth loop on the TV",
+   "summary": "Pick a wallpaper that had a clock or sound bar: it should be gone. Watch one loop point (about every 20 seconds) for a jump or pause. Seen on the PC only, not on a TV yet."
+  },
+  {
+   "id": "wp-daynight",
+   "status": "idea",
+   "title": "Day/night wallpapers and web clocks",
+   "summary": "Wallpapers that change with the time of day keep the time they were recorded. Web wallpapers can still show their own clock. Could record a day and a night version."
   }
  ]
 }

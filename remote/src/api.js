@@ -74,7 +74,7 @@ export const api = {
   savePeople: (people) => call('POST', '/api/people', { people }),
   webapps: () => call('GET', '/api/webapps'),
   webappsSet: (body) => call('POST', '/api/webapps', body),
-  wallpapers: () => call('GET', '/api/wallpapers', null, 20000),
+  wallpapers: (refresh) => call('GET', `/api/wallpapers${refresh ? '?refresh=1' : ''}`, null, 30000),
   wallpaperNow: () => call('GET', '/api/wallpaper'),
   wallpaperSet: (id) => call('POST', '/api/wallpaper', { id, t: Date.now() }, 20000),
   backupNow: () => call('POST', '/api/backup/save', {}, 20000),

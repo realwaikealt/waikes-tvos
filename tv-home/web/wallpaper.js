@@ -206,7 +206,8 @@
   // ---------------- the picker ----------------
   var P = { open: false, items: [], view: [], filter: "all", row: "grid", ci: 0, gi: 0, top: 0, loaded: false, prev: null, prevT: null, note: "" };
   var COLS = 5, CW = 21.4, CH = 12.4, VISROWS = 2;
-  var CHIPS = [["video", "Videos that play"], ["picture", "Still pictures only"], ["all", "Everything"]];
+  var CHIPS = [["video", "Videos that play"], ["new", "Newest"], ["picture", "Still pictures only"], ["all", "Everything"]];
+  function newest(a) { return a.slice().sort(function (x, y) { return (y.added || 0) - (x.added || 0); }).slice(0, 30); }
 
   function allItems() {
     var scenes = { id: "scenes", title: "Built-in scenes", type: "scenes", video: false, preview: null };
@@ -215,6 +216,7 @@
   function filtered() {
     var a = allItems();
     if (P.filter === "video") return a.filter(function (x) { return x.id === "scenes" || x.video; });
+    if (P.filter === "new") return newest(P.items);
     if (P.filter === "picture") return a.filter(function (x) { return x.id === "scenes" || !x.video; });
     return a;
   }
@@ -246,7 +248,7 @@
   }
   function paintChips() {
     $("wp-chips").innerHTML = CHIPS.map(function (c, i) {
-      var n = P.loaded ? (c[0] === "video" ? P.items.filter(function (x) { return x.video; }).length : c[0] === "picture" ? P.items.filter(function (x) { return !x.video; }).length : P.items.length) : "";
+      var n = P.loaded && c[0] !== "new" ? (c[0] === "video" ? P.items.filter(function (x) { return x.video; }).length : c[0] === "picture" ? P.items.filter(function (x) { return !x.video; }).length : P.items.length) : "";
       return '<div class="wp-chip' + (P.filter === c[0] ? " sel" : "") + (P.row === "chips" && P.ci === i ? " focus" : "") + '">' + c[1] + (n !== "" ? " <i style=\"font-style:normal;opacity:.65\">" + n + "</i>" : "") + "</div>";
     }).join("");
   }
@@ -292,7 +294,7 @@
     }
     if (!H.online()) { P.items = []; P.note = "The computer isn't answering."; show(); return; }
     if (P.loaded) show();
-    get("/api/wallpapers").then(function (j) {
+    get("/api/wallpapers?refresh=1").then(function (j) {
       P.items = j.items || []; P.loaded = true;
       P.items.forEach(function (x) { meta[x.id] = x; });
       if (!j.engine) P.note = "Wallpaper Engine wasn't found on the computer.";
