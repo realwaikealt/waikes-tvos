@@ -40,3 +40,10 @@ No code or files from these are copied into this project; the bridge asks them f
 - Sunrise, sunset and air quality: Open-Meteo.
 
 The click sounds are made in code (`tv-home/web/feel.js`); there are no sound files. No lyrics are downloaded: the music screen only shows `.lrc` files you add yourself.
+
+## Fonts
+
+`tv-home/web/fonts/` holds Inter, Antonio and Nunito, all under the SIL Open Font Licence 1.1
+(https://openfontlicense.org). Nunito (Latin, weights 600 to 800) is Copyright 2014 The Nunito Project Authors
+(https://github.com/googlefonts/nunito), downloaded from Google Fonts. The handwritten welcome words, the icons and
+the glass styling are this project's own work; no Apple fonts, icons, sounds or artwork are included.

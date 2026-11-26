@@ -542,6 +542,7 @@
     box.classList.toggle("tight", vis.length >= 6 && (vis.indexOf("lights") >= 0 || vis.indexOf("cc") >= 0 || vis.indexOf("music") >= 0));   // six round buttons would reach the date
     quickEls = vis.map(function (q) { return $("q-" + q); });
     var m = minutesLeft();
+    if (window.TVOS_GLASS) setTimeout(TVOS_GLASS.align, 0);
     vis.forEach(function (q) {
       var el = $("q-" + q);
       if (q === "sleep") {
@@ -567,6 +568,10 @@
       } else if (q === "settings") {
         el.innerHTML = ICONS.gear + "<span>Settings</span>";
       }
+    });
+    if (featOn("extras") && window.TVOS_GLASS) vis.forEach(function (q) {   // the filled icons
+      var own = TVOS_GLASS.icons[q], old = own && $("q-" + q).querySelector("svg");
+      if (old) old.outerHTML = own;
     });
     if (qi >= vis.length) qi = Math.max(0, vis.length - 1);
   }
@@ -1252,7 +1257,58 @@
     ["dev", "Developer", "Debug tools"],
     ["about", "About", "Version and credits"]
   ];
+  // With "New extras", Settings looks like Apple TV's: one list on the right, a large picture on the left.
+  function apple() { return featOn("extras"); }
+  var APPLE_CATS = [
+    ["system", "General", "PIN, restart, backup and the TV\u2019s own settings."],
+    ["look", "Appearance", "Wallpaper, backgrounds and scenes."],
+    ["saver", "Screen Saver", "What shows when the TV is left alone."],
+    ["apps", "Apps and Dock", "How your apps are shown and arranged."],
+    ["buttons", "Top Buttons", "The round buttons, picture and game modes."],
+    ["clock", "Date and Time", "The clock, the date and the temperature."],
+    ["inbox", "Notifications", "Messages and what changed."],
+    ["feat", "Features", "Switch parts on or off."],
+    ["dev", "Developer", "Debug tools."],
+    ["about", "About", "Version and credits."]
+  ];
+  var SAVER_ROWS = ["saverStyle", "saver", "!saverplay", "h:sound", "sounds", "startup", "!startplay", "!welcome"];
+  var SAVER_NAMES = { saverStyle: "Style", saver: "Start After", "!saverplay": "Preview", sounds: "Click Sounds", startup: "Startup Animation", "!startplay": "Play Startup Animation", "!welcome": "Show Welcome" };
+  var CAT_ART = {   // colour and drawing of each category's large picture
+    system: ["#a8a8b0", "#5b5b64", "gear"], look: ["#c98bff", "#7a35c9", '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5 3-2.5 4 3.5"/>'],
+    saver: ["#5ec8ff", "#1764c0", '<rect x="2.5" y="4" width="19" height="13.5" rx="2.8"/><path d="M8.5 21h7"/><path d="M12 7.5v3.5l2.4 1.4"/>'],
+    apps: ["#6ee27a", "#1c9142", '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'],
+    buttons: ["#ffb35c", "#d9660f", "sliders"], clock: ["#ff7a70", "#c72a3c", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>'],
+    inbox: ["#ff7aa8", "#c2286b", '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>'],
+    feat: ["#7d8cff", "#3540b8", '<path d="M12 3l2.6 5.6 6 .7-4.5 4.100 1.2 6L12 16.400 6.7 19.400l1.200-6L3.400 9.300l6-.7z"/>'],
+    dev: ["#8a8f98", "#33363d", '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/>'], about: ["#6fd6e8", "#167f9a", '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.500M12 7.500v.1"/>']
+  };
+  function paintArt() {
+    var panel = $("settings").firstElementChild, el = $("sart");
+    if (!apple()) return;
+    if (!el) { el = document.createElement("div"); el.id = "sart"; panel.appendChild(el); }
+    var cs = catsShown(), c = setCat ? cs.filter(function (x) { return x[0] === setCat; })[0] : cs[catI];
+    if (!c) return;
+    var art = CAT_ART[c[0]] || CAT_ART.system, sig, html;
+    if (setCat === "saver" && window.TVSS && TVSS.thumb) {
+      sig = "pv:" + TVSS.chosen();
+      html = '<div class="pv">' + TVSS.thumb(TVSS.chosen()) + "</div><p>" + esc(c[2]) + "</p>";
+    } else {
+      var drawing = art[2] === "gear" || art[2] === "sliders" ? (window.TVOS_GLASS ? TVOS_GLASS.svg[art[2]] : "") : '<svg viewBox="0 0 24 24">' + art[2] + "</svg>";
+      sig = c[0];
+      html = '<div class="sq" style="background:linear-gradient(' + art[0] + "," + art[1] + ')">' + drawing + "</div><p>" + esc(c[2]) + "</p>";
+    }
+    if (el._sig !== sig) { el.innerHTML = html; el._sig = sig; }
+  }
+  function catValue(id) {   // what the main list shows at the right of a row
+    if (id === "saver" && window.TVSS) {
+      var hit = TVSS.styles.filter(function (o) { return o[0] === TVSS.chosen(); })[0];
+      return hit ? hit[1] : "";
+    }
+    return "";
+  }
   function catOf(k) {
+    if (apple() && (SAVER_ROWS.indexOf(k) >= 0)) return "saver";
+    if (k === "dockStyle") return "apps";
     if (k === "clock" || k === "unit" || k === "date") return "clock";
     if (k === "secs" || k === "bg" || k === "light" || k === "startup" || k === "!startplay" || k === "saver" || k === "!saverplay" || k === "!wp" || k === "!lights" || k === "saverStyle" || k === "sounds" || k === "!music" || k === "!welcome" || k.indexOf("scene:") === 0) return "look";
     if (k === "dock" || k.indexOf("arr:") === 0 || k.indexOf("!web") === 0 || k === "!airpods") return "apps";
@@ -1264,7 +1320,7 @@
     return "system";
   }
   function catsShown() {
-    return CATS.filter(function (c) {
+    return (apple() ? APPLE_CATS : CATS).filter(function (c) {
       if (c[0] === "inbox") return featOn("devlog") || featOn("messages");   // both switched off: the category would be empty
       return c[0] !== "dev" || DEV;
     });
@@ -1305,6 +1361,7 @@
       { k: "light", label: "Light mode (no video wallpapers)", cur: SET.light ? 1 : 0, opts: [[0, "Off"], [1, "On: full HD pictures only"]] },
       { k: "saver", label: "Screensaver", cur: SET.saver == null ? 10 : +SET.saver, opts: [[0, "Off"], [5, "After 5 minutes"], [10, "After 10 minutes"], [20, "After 20 minutes"], [30, "After 30 minutes"]] },
       { k: "!saverplay", label: "Start the screensaver now", action: "Start" },
+      { k: "dockStyle", label: "Dock Style", cur: SET.dockStyle === "wide" ? "wide" : "square", opts: [["square", "Square"], ["wide", "Wide"]] },
       { k: "dock", label: "Apps in the dock", cur: DOCK_APPS, opts: [4, 5, 6, 7, 8, 9, 10].map(function (n) { return [n, String(n)]; }) },
       { k: "arr:mode", label: "Arrange apps", cur: arrMode(), opts: Arr.MODES.map(function (m) { return [m, Arr.LABELS[m]]; }) },
       { k: "arr:group", label: "Group apps", cur: ARR.prefs.group ? 1 : 0, opts: [[1, "On"], [0, "Off"]] },
@@ -1371,35 +1428,46 @@
       for (var id in HIDE) if (!featOn(id) && HIDE[id].indexOf(r.k) >= 0) return false;
       return true;
     });
+    if (!apple()) rows = rows.filter(function (r) { return r.k !== "dockStyle"; });
+    else rows.push({ k: "h:sound", head: true, label: "Sound and Motion" });
     rows.forEach(function (r) { r.g = catOf(r.k); });
     if (setCat) rows = rows.filter(function (r) { return r.g === setCat; });
+    if (apple() && setCat === "saver") {
+      rows.sort(function (a, b) { return SAVER_ROWS.indexOf(a.k) - SAVER_ROWS.indexOf(b.k); });
+      rows.forEach(function (r) { if (SAVER_NAMES[r.k]) r.label = SAVER_NAMES[r.k]; });
+    }
     return rows;
   }
   function setVal(r) {
     if (r.head) return '<span class="sv"></span>';
     if (r.action) return '<span class="sv act">' + r.action + "</span>";
     var hit = r.opts.filter(function (o) { return String(o[0]) === String(r.cur); })[0];
+    if (apple()) return '<span class="sv">' + esc(hit ? hit[1] : String(r.cur)) + "</span>";
     return '<span class="sv">\u2039&nbsp;&nbsp;' + esc(hit ? hit[1] : String(r.cur)) + '&nbsp;&nbsp;\u203a</span>';
   }
   function renderCats() {
     var box = $("settings-list"), cs = catsShown();
     catI = Math.max(0, Math.min(cs.length - 1, catI));
-    if (box._sig !== "cats") {
+    var vals = apple() ? cs.map(function (c) { return catValue(c[0]); }) : [];
+    if (box._sig !== "cats" + vals.join("|")) {
       box.className = "settings-list cats";
       box.innerHTML = cs.map(function (c, i) {
-        return '<div class="scat' + (i === catI ? " focus" : "") + '"><b>' + esc(c[1]) + "</b><span>" + esc(c[2]) + "</span></div>";
+        return '<div class="scat' + (i === catI ? " focus" : "") + '"><b>' + esc(c[1]) + "</b><span>" + esc(apple() ? vals[i] : c[2]) + "</span></div>";
       }).join("");
-      box._sig = "cats";
+      box._sig = "cats" + vals.join("|");
     } else {
       var kids = box.children;
       for (var i = 0; i < kids.length; i++) kids[i].classList.toggle("focus", i === catI);
     }
     $("settings-title").textContent = "Settings";
     $("settings-help").textContent = "Arrows to choose. OK to open. Back to close.";
-    box.scrollTop = 0;
+    if (apple()) { var on = box.querySelector(".focus"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" }); }
+    else box.scrollTop = 0;
+    paintArt();
   }
   function catMove(dx, dy) {
-    var n = catsShown().length, cols = 3, i = catI + dx + dy * cols;
+    if (apple() && dx) return;
+    var n = catsShown().length, cols = apple() ? 1 : 3, i = catI + dx + dy * cols;
     if (dx && Math.floor(i / cols) !== Math.floor(catI / cols)) return;
     if (i < 0 || i >= n) return;
     catI = i; renderSettings();
@@ -1413,6 +1481,7 @@
     $("settings-help").textContent = "Up and down to choose. Left and right to change. Back for categories.";
     var rows = setRows();
     setI = Math.max(0, Math.min(rows.length - 1, setI));
+    while (rows[setI] && rows[setI].head && setI < rows.length - 1) setI++;
     if (setConfirm && rows[setI] && rows[setI].k !== setConfirm) { setConfirm = ""; rows = setRows(); }
     var sig = rows.map(function (r) { return r.k; }).join("|"), kids = box.children;
     if (box._sig !== sig || kids.length !== rows.length) {   // a different list: draw it once
@@ -1436,6 +1505,7 @@
     if (ne.textContent !== nt) { ne.textContent = nt; if (nt) pulse(ne, "pop"); }
     var f = box.querySelector(".focus");
     if (f && f.scrollIntoView) f.scrollIntoView({ block: "nearest" });
+    paintArt();
   }
   // About / credits. Every line below is checked against the repo (LICENSE, README credits,
   // backgrounds/CREDITS.md); the phone remote's About block repeats the same facts.
@@ -1447,7 +1517,7 @@
   var ABOUT_LOGO = '<img class="about-logo" src="logo.png" alt="" width="384" height="384">';
   // The licence page, behind the small "Open-source licences" line at the bottom of About.
   var LIC_NOTES = "Asher\u2019s tvOS includes open-source software and content:\n\n" +
-    "\u2022 couch-tv by Seagey, MIT licence (text below)\n\u2022 Inter and Antonio fonts, SIL Open Font Licence 1.1\n\u2022 Weather data by Open-Meteo\n" +
+    "\u2022 couch-tv by Seagey, MIT licence (text below)\n\u2022 Inter, Antonio and Nunito fonts, SIL Open Font Licence 1.1\n\u2022 Weather data by Open-Meteo\n" +
     "\u2022 Show data and posters from JustWatch\n" +
     "\u2022 App logos belong to their owners\n\n";
   var aboutLic = false, aboutOn = "ver";   // which page, and which line has the focus (the version line or the fine print)
@@ -1558,7 +1628,7 @@
     var next = r.opts[(at + dir + r.opts.length) % r.opts.length][0];
     if (r.k.indexOf("dev:") === 0) { devChange(r, next); return; }
     if (r.k.indexOf("feat:") === 0) { featSet(r.k.slice(5), !!+next); return; }
-    if (r.k === "clock" || r.k === "unit" || r.k === "date" || r.k === "secs" || r.k === "dock" || r.k === "startup" || r.k === "saver" || r.k === "saverStyle" || r.k === "sounds") { SET[r.k] = next; saveSet(); }
+    if (r.k === "clock" || r.k === "unit" || r.k === "date" || r.k === "secs" || r.k === "dock" || r.k === "startup" || r.k === "saver" || r.k === "saverStyle" || r.k === "sounds" || r.k === "dockStyle") { SET[r.k] = next; saveSet(); if (r.k === "dockStyle") renderGrid(); }
     else if (r.k === "bg") { SET.bg = next === "black" ? "black" : "scenes"; saveSet(); if (window.TVBG) TVBG.apply(); }
     else if (r.k === "light") { SET.light = +next ? 1 : 0; saveSet(); if (window.TVOS_WP && TVOS_WP.refresh) TVOS_WP.refresh(); }
     else if (r.k.indexOf("arr:") === 0) { arrSet(r.k.slice(4), next); }
@@ -2144,11 +2214,22 @@
     renderGrid();
   }
 
+  // Dock Style (Settings > Apps and Dock): the square tiles, or the wide ones with each app's TV banner.
+  // The full app list (More apps) always uses the square tiles, so twelve fit across.
+  function dockWide() { return !expanded && SET.dockStyle === "wide" && featOn("extras"); }
+  function sizeDock(cols) {
+    var wide = dockWide(), g = $("grid"), w = wide ? Math.min(11, Math.floor((112 - 1.25 * (cols - 1)) / cols * 10) / 10) : 7;
+    document.documentElement.classList.toggle("dock-wide", wide);
+    g.style.gridTemplateColumns = "repeat(" + cols + ", " + w + "rem)";
+    g.style.setProperty("--dw", w + "rem");
+    g.style.setProperty("--dh", (Math.round(w * 6.1) / 10) + "rem");
+  }
   function dockHTML(it) {
     var face;
     if (it.kind === "screen") face = '<div class="face tool">' + ICONS.screen + "</div>";
     else if (it.kind === "more") face = '<div class="face tool">' + ICONS.more + "</div>";
     else if (it.package === SETTINGS_PKG) face = '<div class="face tool">' + ICONS.gear + "</div>";
+    else if (dockWide() && it.banner) face = '<div class="face"><img src="' + esc(it.banner) + '" alt="" decoding="async"></div>';
     else if (iconUrl(it.package)) face = '<div class="face"><img src="' + esc(iconUrl(it.package)) + '" alt="" decoding="async"></div>';
     else if (it.store) face = '<div class="face tool">' + ICONS.store + "</div>";
     else face = '<div class="face word">' + esc(it.name) + "</div>";
@@ -2189,11 +2270,12 @@
     gridItems = dockList();
     $("grid").classList.toggle("grouped", !!(expanded && ARR.headers));
     GRID_COLS = expanded ? 12 : Math.max(1, Math.min(12, gridItems.length));
-    $("grid").style.gridTemplateColumns = "repeat(" + GRID_COLS + ", 7rem)";
+    sizeDock(GRID_COLS);
     $("grid").innerHTML = gridItems.map(appHTML).join("");
     gridEls = Array.prototype.slice.call($("grid").children);
     flipPlay(flipFrom);
     renderHint();
+    if (window.TVOS_GLASS) TVOS_GLASS.align();
   }
 
   // ---------------- focus ----------------

@@ -81,7 +81,7 @@
 
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function deg(c) { return c == null ? "–" : Math.round(H.unit() === "F" ? c * 9 / 5 + 32 : c) + "°"; }
-  function hourLabel(h) { return H.get("clock") === "24" ? (h < 10 ? "0" : "") + h : (h % 12 || 12) + (h < 12 ? "am" : "pm"); }
+  function hourLabel(h) { return H.get("clock") === "24h" ? (h < 10 ? "0" : "") + h : (h % 12 || 12) + (h < 12 ? "am" : "pm"); }
   function minutesLeft() { return sleepEnds ? Math.max(0, Math.ceil((sleepEnds - Date.now()) / 60000)) : 0; }
 
   function layout() {
@@ -202,14 +202,14 @@
   }
   function skyHtml() {
     function at(v) { if (!v) return "–"; var d = new Date(v * 1000), m = d.getUTCMinutes(); return hm(d.getUTCHours(), m); }
-    function hm(h, m) { return (H.get("clock") === "24" ? (h < 10 ? "0" : "") + h : (h % 12 || 12)) + ":" + (m < 10 ? "0" : "") + m + (H.get("clock") === "24" ? "" : h < 12 ? " am" : " pm"); }
+    function hm(h, m) { return (H.get("clock") === "24h" ? (h < 10 ? "0" : "") + h : (h % 12 || 12)) + ":" + (m < 10 ? "0" : "") + m + (H.get("clock") === "24h" ? "" : h < 12 ? " am" : " pm"); }
     var q = wx.aqi, word = q == null ? "" : q <= 50 ? "Good" : q <= 100 ? "Moderate" : q <= 150 ? "Poor for some" : q <= 200 ? "Unhealthy" : q <= 300 ? "Very unhealthy" : "Hazardous";
     return '<div class="sky"><div><small>Sunrise</small>' + at(wx.sunrise) + "</div><div><small>Sunset</small>" + at(wx.sunset) +
       "</div><div><small>Air quality</small>" + (q == null ? "–" : q + " " + word) + "</div></div>";
   }
   function clockText() {
     var d = new Date(), m = d.getMinutes(), h = d.getHours();
-    return (H.get("clock") === "24" ? (h < 10 ? "0" : "") + h : (h % 12 || 12)) + ":" + (m < 10 ? "0" : "") + m;
+    return (H.get("clock") === "24h" ? (h < 10 ? "0" : "") + h : (h % 12 || 12)) + ":" + (m < 10 ? "0" : "") + m;
   }
   function paint() {
     if (!open) return;

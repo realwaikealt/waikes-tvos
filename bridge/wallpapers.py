@@ -15,6 +15,7 @@ Routes (registered by register(r) in server.py):
   GET  /wp/{id}.mp4                    the TV-friendly video (Range supported)
 """
 import asyncio
+import logging
 import glob
 import json
 import os
@@ -580,6 +581,42 @@ async def h_still(request):
     return await _image(request, "still")
 
 
+def _make_blur(path):
+    """The soft, saturated copy the TV's glass panels are drawn with (the TV can't blur anything live)."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    out_dir = os.path.join(DATA_DIR, "img")
+    out = os.path.join(out_dir, "blur-%s" % os.path.basename(path))
+    if os.path.isfile(out) and os.path.getmtime(out) >= os.path.getmtime(path):
+        return out
+    os.makedirs(out_dir, exist_ok=True)
+    im = Image.open(path).convert("RGB").resize((480, 270)).filter(ImageFilter.GaussianBlur(9))
+    ImageEnhance.Color(im).enhance(1.5).resize((960, 540)).save(out + ".part", "JPEG", quality=88)
+    os.replace(out + ".part", out)
+    return out
+
+
+log = logging.getLogger("wallpapers")
+
+
+async def h_blur(request):
+    global _img_sem
+    items, _ = await _scan()
+    it = items.get(request.match_info["id"])
+    if not it or not it["preview_path"]:
+        raise web.HTTPNotFound()
+    if _img_sem is None:
+        _img_sem = asyncio.Semaphore(2)
+    async with _img_sem:
+        loop = asyncio.get_running_loop()
+        path = await loop.run_in_executor(None, _make_image, it, "still")
+        try:
+            path = await loop.run_in_executor(None, _make_blur, path)
+        except Exception as e:
+            log.warning("blur %s: %s", it["id"], e)
+            raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Cache-Control": "public, max-age=86400", "Content-Type": "image/jpeg"})
+
+
 # ---------- the choice ----------
 def _choice_file():
     """Each TV has its own wallpaper choice (the default TV keeps wallpaper.json)."""
@@ -736,6 +773,7 @@ def register(r):
     r.add_get("/api/wallpapers/{id}/preview", h_preview)
     r.add_get("/api/wallpapers/{id}/thumb", h_thumb)
     r.add_get("/api/wallpapers/{id}/still", h_still)
+    r.add_get("/api/wallpapers/{id}/blur", h_blur)
     r.add_get("/api/wallpapers/{id}/status", h_status)
     r.add_get("/api/wallpaper", h_current)
     r.add_post("/api/wallpaper", h_choose)

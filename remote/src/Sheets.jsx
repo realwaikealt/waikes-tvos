@@ -457,7 +457,7 @@ function AboutBlock() {
       {more && (
         <div className="about-credits">
           <p><b>Open source.</b> Includes couch-tv by Seagey, under the MIT licence (text below).</p>
-          <p><b>Fonts.</b> Inter and Antonio, under the SIL Open Font Licence.</p>
+          <p><b>Fonts.</b> Inter, Antonio and Nunito, under the SIL Open Font Licence.</p>
           <p><b>Weather.</b> Open-Meteo.</p>
           <p><b>Show data and posters.</b> JustWatch.</p>
           <p><b>Backgrounds.</b> The five scenes were generated for couch-tv with an AI image model and are free to use.</p>

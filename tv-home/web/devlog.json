@@ -863,6 +863,27 @@
    "type": "fixed",
    "title": "Now Playing artwork for songs with two artists",
    "summary": "Songs with more than one artist now show the right title, artists, length and album cover."
+  },
+  {
+   "id": "20261126-06",
+   "date": "2026-11-26",
+   "time": "13:08",
+   "version": "1.0.47",
+   "type": "fixed",
+   "title": "Screen saver weather icon",
+   "summary": "The weather icon on the screen saver showed as a black dot. It now matches the home screen."
+  },
+  {
+   "id": "20261126-07",
+   "date": "2026-11-26",
+   "time": "13:08",
+   "version": "1.0.47",
+   "type": "improved",
+   "title": "Liquid Glass redesign",
+   "summary": "Settings, Lights, the screen savers, the welcome and Now Playing have a new glass look on Asher's TV.",
+   "details": [
+    "Your home clock, date and weather did not move. New: Settings > Apps and Dock > Dock Style (Square or Wide). In Lights, hold OK on a light for brightness and color."
+   ]
   }
  ],
  "board": [
@@ -1386,6 +1407,12 @@
    "status": "test",
    "title": "Now Playing with real music",
    "summary": "Play a song in Spotify, then press Home: a pill and a music button should appear."
+  },
+  {
+   "id": "tv-redesign",
+   "status": "test",
+   "title": "Liquid Glass redesign (Asher's TV)",
+   "summary": "Try Settings, Dock Style, Lights (hold OK on a light), the new screen savers and Now Playing."
   }
  ]
 }

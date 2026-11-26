@@ -3,14 +3,16 @@
    behind it; the dock, the shelf and the buttons fade away. Starts after Settings > Screensaver minutes with no key press,
    or on demand (Settings > Start the screensaver now, or the phone). Any key closes it, and that key does nothing else.
    The clock drifts a little every minute so nothing stays in one spot. Only opacity/transform animate. Needs window.TVOS_HOME.
-   With the "New extras" feature there are more styles: large digital, analog, stacked, and art (CC0 paintings from the
-   Cleveland Museum of Art, fetched through the bridge) with a small clock. Without the computer, art falls back to classic. */
+   With the "New extras" feature there are more styles: StandBy (large rounded numbers), Analog (a clock beside the
+   month) and Gallery (CC0 paintings from the Cleveland Museum of Art, fetched through the bridge). Without the
+   computer, Gallery falls back to Classic. */
 (function () {
   "use strict";
   var H = null, el = null, on = false, last = Date.now(), tickT = null, driftT = null, idleT = null, drift = 0;
   var root = document.documentElement;
-  var style = "classic", art = [], artAt = 0, artT = null, artSide = 0, artRun = 0;
-  var STYLES = [["classic", "Classic over the wallpaper"], ["digital", "Large digital"], ["analog", "Analog"], ["stack", "Stacked"], ["art", "Art and clock"]];
+  var style = "classic", art = [], artAt = 0, artT = null, artSide = 0, artRun = 0, thumbArt = null, thumbAsked = false;
+  var STYLES = [["classic", "Classic"], ["standby", "StandBy"], ["analog", "Analog"], ["gallery", "Gallery"]];
+  var OLD = { digital: "standby", stack: "standby", art: "gallery" };   // names saved by the first version
 
   var CSS =
     "#ss{position:fixed;inset:0;z-index:45;display:none;opacity:0;pointer-events:none;transition:opacity 900ms ease-out;" +
@@ -24,21 +26,30 @@
     "#ss .ss-date{margin-top:3.4rem;font-size:var(--fs-headline,2.5rem);font-weight:500;color:rgba(255,255,255,.92);text-shadow:0 .1rem .8rem rgba(0,0,0,.45)}" +
     "#ss .ss-date .wx{margin-left:1.6rem;color:rgba(255,255,255,.8);font-weight:400}" +
     "#ss .ss-date svg{width:2.4rem;height:2.4rem;vertical-align:-.4rem;margin-right:.5rem}" +
-    "#ss.s-digital,#ss.s-analog,#ss.s-stack,#ss.s-art{background:#000}" +
-    "#ss .ss-big{font-weight:200;font-size:21rem;line-height:1;letter-spacing:-.04em;color:#f5f5f7;white-space:nowrap;font-variant-numeric:tabular-nums}" +
-    "#ss .ss-big small{font-size:.17em;font-weight:500;letter-spacing:0;margin-left:.6em;color:rgba(255,255,255,.55)}" +
-    "#ss .ss-two{display:flex;flex-direction:column;align-items:center;font-family:'Antonio','Arial Narrow',sans-serif;font-weight:600;font-size:19rem;line-height:1.08;font-variant-numeric:tabular-nums}" +
-    "#ss .ss-two b{color:#f5f5f7;font-weight:inherit}#ss .ss-two u{color:#ff9a4d;text-decoration:none}" +
-    "#ss.s-stack .ss-date{margin-top:2.5rem}" +
-    "#ss .ss-dial{width:46rem;height:46rem;max-height:76vh;display:block;margin:0 auto}" +
-    "#ss.s-analog .ss-date{margin-top:1rem;font-size:2rem}" +
-    "#ss .ss-art{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 2400ms ease-in-out}" +
+    "#ss .ss-date svg,#ss .sb-wx svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}" +
+    // the new styles
+    "#ss.s-standby,#ss.s-analog,#ss.s-gallery{background:#000}" +
+    "#ss:not(.s-classic) .ss-in,#ss:not(.s-standby) .ss-sb,#ss:not(.s-analog) .ss-an,#ss:not(.s-gallery) .ss-ga{display:none}" +
+    "#ss .ss-sb,#ss .ss-an{position:absolute;inset:0;font-family:Nunito,Inter,sans-serif;text-shadow:none;transition:transform 3000ms ease-in-out}" +
+    "#ss .sb-time{position:absolute;left:0;right:0;top:9.5rem;text-align:center;font-weight:800;font-size:35rem;line-height:1.05;letter-spacing:-.04em;color:#ff9f45;white-space:nowrap;font-variant-numeric:tabular-nums}" +
+    "#ss .sb-date{position:absolute;left:9.5rem;top:49.5rem;font-size:3.4rem;font-weight:700;color:#fff}" +
+    "#ss .sb-wx{position:absolute;right:9.5rem;top:49.5rem;font-size:3.4rem;font-weight:700;color:rgba(255,255,255,.62)}" +
+    "#ss .sb-wx .wx{display:flex;align-items:center;gap:1.1rem}#ss .sb-wx svg{width:3.4rem;height:3.4rem}" +
+    "#ss .an-dial{position:absolute;left:10.6rem;top:11.9rem;width:43.75rem;height:43.75rem;border-radius:11.9rem;background:#f4f4f6}" +
+    "#ss .an-dial svg{width:100%;height:100%;display:block}" +
+    "#ss .an-cal{position:absolute;left:67rem;top:13.4rem;width:42rem;color:#fff}" +
+    "#ss .an-cal h3{margin:0 0 2.1rem .9rem;font-size:3rem;font-weight:800;color:#ff453a;text-transform:uppercase}" +
+    "#ss .an-cal .gr{display:flex;flex-wrap:wrap}" +
+    "#ss .an-cal .gr span{width:6rem;height:4.9rem;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:800}" +
+    "#ss .an-cal .gr span.h{height:3.4rem;font-size:1.9rem;color:#8e8e93}" +
+    "#ss .an-cal .gr span.t b{width:4.4rem;height:4.4rem;border-radius:50%;background:#ff453a;display:flex;align-items:center;justify-content:center;font-weight:800}" +
+    "#ss .ss-art{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2400ms ease-in-out}" +
     "#ss .ss-art.on{opacity:1}" +
-    "#ss .ss-cap{position:absolute;left:3.5rem;bottom:2.75rem;max-width:62%;padding:.9rem 1.4rem;border-radius:1.1rem;background:rgba(0,0,0,.58);color:#fff;font-size:1.25rem;line-height:1.35}" +
-    "#ss .ss-cap b{display:block;font-size:1.6rem;font-weight:650}#ss .ss-cap span{opacity:.7}" +
-    "#ss .ss-mini{position:absolute;right:3.5rem;bottom:2.75rem;padding:.7rem 1.5rem;border-radius:1.1rem;background:rgba(0,0,0,.58);color:#fff;text-align:right}" +
-    "#ss .ss-mini b{display:block;font-size:4rem;font-weight:300;line-height:1.1}#ss .ss-mini span{font-size:1.25rem;opacity:.78}" +
-    "#ss.s-art .ss-in,#ss:not(.s-art) .ss-art,#ss:not(.s-art) .ss-cap,#ss:not(.s-art) .ss-mini{display:none}" +
+    "#ss .ga-shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,rgba(0,0,0,.68))}" +
+    "#ss .ga-clock{position:absolute;right:6.25rem;top:4.4rem;text-align:right;color:#fff;text-shadow:0 .125rem 1.25rem rgba(0,0,0,.45)}" +
+    "#ss .ga-clock span{display:block;font-size:1.9rem;font-weight:600}#ss .ga-clock b{display:block;font-size:9.4rem;line-height:1.08;font-weight:600;letter-spacing:-.04em}" +
+    "#ss .ga-cap{position:absolute;left:6.25rem;bottom:4.75rem;max-width:70%;color:#fff;text-shadow:0 .125rem 1rem rgba(0,0,0,.6)}" +
+    "#ss .ga-cap b{display:block;font-size:2.6rem;font-weight:700;letter-spacing:-.02em}#ss .ga-cap span{display:block;margin-top:.5rem;font-size:1.75rem;color:rgba(255,255,255,.8)}" +
     "html.saver .top,html.saver .shelf,html.saver .apps,html.saver .hint,html.saver .gclock,html.saver .date{opacity:0!important;transition:opacity 700ms ease-out}";
 
   function $(id) { return document.getElementById(id); }
@@ -52,54 +63,59 @@
     if (el) return;
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     el = document.createElement("div"); el.id = "ss"; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<img class="ss-art" id="ss-a0" alt=""><img class="ss-art" id="ss-a1" alt="">' +
-      '<div class="ss-cap" id="ss-cap" hidden></div><div class="ss-mini" id="ss-mini"><b></b><span></span></div>' +
-      '<div class="ss-in" id="ss-in"><div id="ss-face"></div><div class="ss-date" id="ss-date"></div></div>';
+    el.innerHTML = '<div class="ss-ga"><img class="ss-art" id="ss-a0" alt=""><img class="ss-art" id="ss-a1" alt=""><div class="ga-shade"></div>' +
+      '<div class="ga-clock"><span id="ga-date"></span><b id="ga-time"></b></div><div class="ga-cap"><b id="ga-title"></b><span id="ga-by"></span></div></div>' +
+      '<div class="ss-sb" id="ss-sb"><div class="sb-time" id="sb-time"></div><div class="sb-date" id="sb-date"></div><div class="sb-wx" id="sb-wx"></div></div>' +
+      '<div class="ss-an" id="ss-an"><div class="an-dial" id="an-dial"></div><div class="an-cal" id="an-cal"></div></div>' +
+      '<div class="ss-in" id="ss-in"><div class="ss-time" id="ss-time"></div><div class="ss-date" id="ss-date"></div></div>';
     document.body.appendChild(el);
   }
   function parts() {
-    var n = new Date(), h = n.getHours(), m = n.getMinutes(), is24 = !!(H && H.get && String(H.get("clock")) === "24");
-    return { n: n, h: is24 ? (h < 10 ? "0" : "") + h : String(h % 12 || 12), m: (m < 10 ? "0" : "") + m, ap: is24 ? "" : h < 12 ? "AM" : "PM" };
+    var n = new Date(), h = n.getHours(), m = n.getMinutes(), is24 = !!(H && H.get && String(H.get("clock")) === "24h");
+    return { n: n, h: is24 ? (h < 10 ? "0" : "") + h : String(h % 12 || 12), m: (m < 10 ? "0" : "") + m };
   }
-  function dial() {
-    var out = '<svg class="ss-dial" viewBox="-100 -100 200 200"><circle r="96" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>';
-    for (var i = 0; i < 60; i++) {
-      var big = i % 5 === 0;
-      out += '<line x1="0" y1="-93" x2="0" y2="' + (big ? -84 : -89) + '" stroke="rgba(255,255,255,' + (big ? ".9" : ".35") + ')" stroke-width="' + (big ? 1.8 : 0.8) + '" transform="rotate(' + i * 6 + ')"/>';
-    }
+  function longDate(d) { return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }); }
+
+  // ---------------- analog ----------------
+  function dial() {   // black numbers and hands on the white face, 700 by 700
+    var out = '<svg viewBox="-350 -350 700 700">';
     for (var k = 1; k <= 12; k++) {
       var a = k * Math.PI / 6;
-      out += '<text x="' + (Math.sin(a) * 72).toFixed(1) + '" y="' + (-Math.cos(a) * 72 + 4.6).toFixed(1) + '" fill="#f5f5f7" font-size="13" font-weight="500" text-anchor="middle">' + k + "</text>";
+      out += '<text x="' + (Math.sin(a) * 268).toFixed(1) + '" y="' + (-Math.cos(a) * 268 + 15).toFixed(1) + '" fill="#111" font-family="Nunito,Inter,sans-serif" font-size="44" font-weight="800" text-anchor="middle">' + k + "</text>";
     }
-    return out + '<line id="ss-hh" x1="0" y1="8" x2="0" y2="-46" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>' +
-      '<line id="ss-mm" x1="0" y1="10" x2="0" y2="-70" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
-      '<line id="ss-sec" x1="0" y1="16" x2="0" y2="-80" stroke="#ff9a4d" stroke-width="1.1" stroke-linecap="round"/><circle r="3" fill="#ff9a4d"/></svg>';
+    return out + '<line id="an-h" x1="0" y1="26" x2="0" y2="-168" stroke="#111" stroke-width="22" stroke-linecap="round"/>' +
+      '<line id="an-m" x1="0" y1="26" x2="0" y2="-246" stroke="#111" stroke-width="16" stroke-linecap="round"/>' +
+      '<line id="an-s" x1="0" y1="40" x2="0" y2="-282" stroke="#ff9f0a" stroke-width="6" stroke-linecap="round"/><circle r="15" fill="#ff9f0a"/></svg>';
   }
-  function dateLine() {
-    var d = $("date");
-    if (d && d.innerHTML && $("ss-date")._html !== d.innerHTML) { $("ss-date").innerHTML = d.innerHTML; $("ss-date")._html = d.innerHTML; }
+  function calendar(n) {
+    var first = new Date(n.getFullYear(), n.getMonth(), 1).getDay(), days = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+    var h = "<h3>" + n.toLocaleDateString("en-US", { month: "long" }) + '</h3><div class="gr">';
+    "SMTWTFS".split("").forEach(function (d) { h += '<span class="h">' + d + "</span>"; });
+    for (var i = 0; i < first; i++) h += "<span></span>";
+    for (var day = 1; day <= days; day++) h += day === n.getDate() ? '<span class="t"><b>' + day + "</b></span>" : "<span>" + day + "</span>";
+    return h + "</div>";
   }
+
+  // ---------------- gallery ----------------
   function nextArt() {
-    if (!on || style !== "art" || !art.length) return;
+    if (!on || style !== "gallery" || !art.length) return;
     var a = art[artAt++ % art.length], run = artRun, side = 1 - artSide, img = $("ss-a" + side);
     img.onload = function () {
       if (!on || run !== artRun) return;
       artSide = side;
+      // a very wide scroll or a tall portrait is shown whole: filling the screen would blow a strip of it up into a blur
+      var shape = img.naturalWidth / img.naturalHeight;
+      img.style.objectFit = shape > 1.15 && shape < 2.5 ? "cover" : "contain";
       img.classList.add("on"); $("ss-a" + (1 - side)).classList.remove("on");
-      var cap = $("ss-cap");
-      cap.hidden = false;
-      cap.textContent = "";
-      var t = document.createElement("b"); t.textContent = a.title; cap.appendChild(t);
-      cap.appendChild(document.createTextNode([a.artist, a.date].filter(Boolean).join(", ")));
-      var c = document.createElement("span"); c.textContent = "  ·  Cleveland Museum of Art, CC0"; cap.appendChild(c);
+      $("ga-title").textContent = a.title;
+      $("ga-by").textContent = [[a.artist, a.date].filter(Boolean).join(", "), "Cleveland Museum of Art"].filter(Boolean).join("  ·  ");
     };
     img.onerror = function () { if (on && run === artRun && artAt < art.length) nextArt(); };
     img.src = H.base() + "/api/art/" + a.id + ".jpg";
   }
   function startArt() {
     var run = artRun;
-    $("ss-cap").hidden = false;
-    $("ss-cap").textContent = "Getting a painting…";
+    $("ga-title").textContent = "Getting a painting…"; $("ga-by").textContent = "";
     H.api("GET", "/api/art", null, 30000).then(function (j) {
       if (!on || run !== artRun) return;
       if (!j.items || !j.items.length) { setStyle("classic"); return; }
@@ -107,47 +123,49 @@
       artT = setInterval(nextArt, 45000);
     }, function () { if (on && run === artRun) setStyle("classic"); });
   }
+
   function setStyle(next) {
     style = next; artRun++; clearInterval(artT); fill._sig = null;
     el.className = el.className.replace(/ ?s-\w+/g, "") + " s-" + style;
-    $("ss-face").innerHTML = style === "analog" ? dial() : "";
-    $("ss-face").className = style === "classic" ? "ss-time" : style === "digital" ? "ss-big" : style === "stack" ? "ss-two" : "";
-    $("ss-face").id = "ss-face";
-    $("ss-date")._html = null;
-    $("ss-cap").hidden = true;
+    $("an-dial").innerHTML = style === "analog" ? dial() : "";
     $("ss-a0").classList.remove("on"); $("ss-a1").classList.remove("on");
-    if (style === "art") startArt();
+    if (style === "gallery") startArt();
     fill();
   }
   function chosen() {
     if (!H || !H.featOn || !H.featOn("extras")) return "classic";
     var v = H.get("saverStyle") || "classic";
+    v = OLD[v] || v;
     return STYLES.some(function (x) { return x[0] === v; }) ? v : "classic";
   }
 
   function fill() {   // the same clock and date strings Home shows, read live from the page
-    var p = parts(), face = $("ss-face");
+    var p = parts();
     if (style === "analog") {
       var sec = p.n.getSeconds(), min = p.n.getMinutes();
-      $("ss-hh").setAttribute("transform", "rotate(" + ((p.n.getHours() % 12) * 30 + min / 2) + ")");
-      $("ss-mm").setAttribute("transform", "rotate(" + (min * 6 + sec / 10) + ")");
-      $("ss-sec").setAttribute("transform", "rotate(" + sec * 6 + ")");
-      dateLine(); return;
-    }
-    if (style === "digital" || style === "stack") {
-      var html = style === "digital" ? p.h + ":" + p.m + (p.ap ? "<small>" + p.ap + "</small>" : "") : "<b>" + p.h + "</b><u>" + p.m + "</u>";
-      if (fill._sig !== html) { fill._sig = html; face.innerHTML = html; }
-      dateLine(); return;
-    }
-    if (style === "art") {
-      var mini = $("ss-mini"), when = p.n.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-      mini.firstChild.textContent = p.h + ":" + p.m; mini.lastChild.textContent = when;
+      $("an-h").setAttribute("transform", "rotate(" + ((p.n.getHours() % 12) * 30 + min / 2) + ")");
+      $("an-m").setAttribute("transform", "rotate(" + (min * 6 + sec / 10) + ")");
+      $("an-s").setAttribute("transform", "rotate(" + sec * 6 + ")");
+      var day = p.n.toDateString();
+      if (fill._sig !== day) { fill._sig = day; $("an-cal").innerHTML = calendar(p.n); }
       return;
     }
-    var t = $("time"), d = $("date");
-    var raw = t && t.innerHTML ? t.innerHTML : (function () {
-      var n = new Date(); return n.getHours() + ":" + (n.getMinutes() < 10 ? "0" : "") + n.getMinutes();
-    })();
+    if (style === "standby") {
+      var wx = document.querySelector("#date .wx"), w = wx ? wx.outerHTML : "";
+      var sig2 = p.h + p.m + "|" + w;
+      if (fill._sig === sig2) return;
+      fill._sig = sig2;
+      $("sb-time").textContent = p.h + ":" + p.m;
+      $("sb-date").textContent = longDate(p.n);
+      $("sb-wx").innerHTML = w;
+      return;
+    }
+    if (style === "gallery") {
+      $("ga-time").textContent = p.h + ":" + p.m; $("ga-date").textContent = longDate(p.n);
+      return;
+    }
+    var face = $("ss-time"), t = $("time"), d = $("date");
+    var raw = t && t.innerHTML ? t.innerHTML : p.h + ":" + p.m;
     // runs every second: only rebuild the big clock when the time or the date line really changed (weak TV)
     var sig = raw + "|" + (d ? d.innerHTML : "");
     if (sig === fill._sig && face.firstChild) return;
@@ -159,15 +177,46 @@
   }
   function moveClock() {   // a small random drift so the picture is never fixed in one place
     drift = (drift + 1) % 4;
-    var pos = [[0, 0], [-2.5, 1.5], [2.5, -1.5], [-1.5, -2]][drift];
-    $("ss-in").style.transform = "translate(" + pos[0] + "rem," + pos[1] + "rem) translateY(-52%)";
+    var pos = [[0, 0], [-2.5, 1.5], [2.5, -1.5], [-1.5, -2]][drift], move = "translate(" + pos[0] + "rem," + pos[1] + "rem)";
+    $("ss-in").style.transform = move + " translateY(-52%)";
+    $("ss-sb").style.transform = move; $("ss-an").style.transform = move;
+  }
+
+  // a small picture of a style, for the welcome screen and Settings (any size: it is drawn in a 320 by 180 box)
+  function thumb(which) {
+    var p = parts(), time = p.h + ":" + p.m;
+    function box(inner, bg) {
+      return '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" style="position:absolute;left:0;top:0;width:100%;height:100%;display:block;' + (bg ? "background:" + bg : "") + '">' + inner + "</svg>";
+    }
+    function text(y, size, fill_, font, weight) { return '<text x="160" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-family="' + font + '" font-weight="' + weight + '" fill="' + fill_ + '">' + time + "</text>"; }
+    if (which === "standby") return box('<rect width="320" height="180" fill="#000"/>' + text(122, 98, "#ff9f45", "Nunito,Inter,sans-serif", 800));
+    if (which === "analog") {
+      return box('<rect width="320" height="180" fill="#000"/><rect x="95" y="25" width="130" height="130" rx="36" fill="#f4f4f6"/>' +
+        '<g stroke-linecap="round"><path d="M160 90L126 72" stroke="#111" stroke-width="6"/><path d="M160 90L206 66" stroke="#111" stroke-width="4.5"/><path d="M160 90L182 138" stroke="#ff9f0a" stroke-width="2"/></g><circle cx="160" cy="90" r="4.5" fill="#ff9f0a"/>' +
+        [[160, 45, 12], [205, 95, 3], [160, 145, 6], [115, 95, 9]].map(function (n) { return '<text x="' + n[0] + '" y="' + n[1] + '" text-anchor="middle" font-size="13" font-weight="800" font-family="Nunito,Inter,sans-serif" fill="#111">' + n[2] + "</text>"; }).join(""));
+    }
+    if (which === "gallery") {
+      if (!thumbArt && !thumbAsked && H && H.online && H.online()) {
+        thumbAsked = true;
+        H.api("GET", "/api/art", null, 30000).then(function (j) {
+          if (j.items && j.items.length) {
+            thumbArt = j.items[0].id;
+            Array.prototype.forEach.call(document.querySelectorAll("img[data-gallery]"), function (i) { i.src = H.base() + "/api/art/" + thumbArt + ".jpg"; });
+          } else thumbAsked = false;
+        }, function () { thumbAsked = false; });
+      }
+      return '<div style="position:absolute;inset:0;background:linear-gradient(160deg,#6d8aa8,#d8c9a8 60%,#5a6248)"></div><img data-gallery alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover"' +
+        (thumbArt ? ' src="' + H.base() + "/api/art/" + thumbArt + '.jpg"' : "") + ' onerror="this.removeAttribute(\'src\')">';
+    }
+    return '<div style="position:absolute;inset:0;background:var(--wall-img,linear-gradient(160deg,#3b3a8c,#d97aa0 60%,#f2a86a)) center/cover"></div>' +
+      box(text(128, 104, "rgba(255,255,255,.62)", "Antonio,sans-serif", 300));
   }
 
   function start(want) {
     if (on || !H || !featOn()) return;
     build();
     on = true;
-    setStyle(typeof want === "string" ? want : chosen());
+    setStyle(typeof want === "string" ? OLD[want] || want : chosen());
     el.classList.add("show");
     root.classList.add("saver");
     void el.offsetWidth;
@@ -215,7 +264,7 @@
     });
   }
 
-  window.TVSS = { start: start, stop: stop, isOn: function () { return on; }, styles: STYLES, chosen: chosen };
+  window.TVSS = { start: start, stop: stop, isOn: function () { return on; }, styles: STYLES, chosen: chosen, thumb: thumb };
 
   function init() {
     if (!window.TVOS_HOME) { setTimeout(init, 200); return; }

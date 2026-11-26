@@ -83,7 +83,17 @@
   }
 
   var retryT = null;
+  // the glass panels use a blurred copy of the same picture (glass.css reads --glass-img)
+  function glass(path) {
+    var st = document.documentElement.style;
+    if (path && /\/still$/.test(path)) {
+      st.setProperty("--glass-img", 'url("' + tvq(BASE + path.replace(/still$/, "blur")) + '")');
+      st.setProperty("--wall-img", 'url("' + tvq(BASE + path) + '")');
+    }
+    else { st.removeProperty("--glass-img"); st.removeProperty("--wall-img"); }
+  }
   function setOn(on) {
+    if (!on) glass(null);
     document.documentElement.classList.toggle("wp-on", !!on);
     H.freezeScenes(!!on);
   }
@@ -115,6 +125,7 @@
   }
   function light() { return !!(H && H.get("light")); }
   function showStill(path) {
+    glass(path);
     still.onload = function () { still.classList.add("on"); };
     still.src = tvq(BASE + path);
     if (still.complete && still.naturalWidth) still.classList.add("on");

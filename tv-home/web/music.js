@@ -15,24 +15,27 @@
     "@keyframes np-eq{from{transform:scaleY(.2)}to{transform:scaleY(1)}}" +
     ".art{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#ff9a6c,#d94a7a 55%,#5a2f8c)}" +
     ".art img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}.art em{font-style:normal;color:rgba(255,255,255,.9)}" +
-    "#np{position:fixed;inset:0;z-index:67;display:flex;gap:5rem;padding:6rem 7rem;background:#150f17;color:#f5f5f7;text-shadow:none;visibility:hidden;opacity:0;pointer-events:none;transform:scale(1.03);transition:opacity 220ms ease-out,transform 220ms ease-out,visibility 0s linear 220ms}" +
+    "#np{position:fixed;inset:0;z-index:67;background:linear-gradient(120deg,#3a2150,#6e3354 45%,#241636);color:#fff;text-shadow:none;visibility:hidden;opacity:0;pointer-events:none;transform:scale(1.03);transition:opacity 220ms ease-out,transform 220ms ease-out,visibility 0s linear 220ms}" +
     "#np.on{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:opacity 320ms ease-out,transform 420ms var(--spring,ease-out),visibility 0s}" +
-    "#np .lft{width:34rem;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}" +
-    "#np .lft .art{width:30rem;height:30rem;border-radius:1.5rem;box-shadow:0 1.5rem 4rem rgba(0,0,0,.55);font-size:9rem}" +
-    "#np h2{margin:1.75rem 0 .25rem;font-size:2.3rem;line-height:1.2;max-width:34rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
-    "#np .by{font-size:1.5rem;opacity:.66;max-width:34rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
-    "#np .prog{width:30rem;height:.55rem;margin-top:1.5rem;border-radius:.3rem;background:rgba(255,255,255,.18);overflow:hidden}" +
+    "#np .bg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}" +   // the cover, blurred by the computer
+    "#np .cv{position:absolute;left:11.9rem;top:5.6rem;width:37.5rem;height:37.5rem;border-radius:1.75rem;box-shadow:0 3.1rem 6.25rem rgba(0,0,0,.5);font-size:13rem}" +
+    "#np .meta{position:absolute;left:11.9rem;top:44.75rem;width:37.5rem}" +
+    "#np h2{margin:0;font-size:2.6rem;line-height:1.25;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    "#np .by{margin-top:.15rem;font-size:1.85rem;color:rgba(255,255,255,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    "#np .prog{height:.55rem;margin-top:1.5rem;border-radius:.3rem;background:rgba(255,255,255,.24);overflow:hidden}" +
     "#np .prog i{display:block;height:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0)}" +
-    "#np .times{width:30rem;display:flex;justify-content:space-between;margin-top:.5rem;font-size:1.1rem;opacity:.6;font-variant-numeric:tabular-nums}" +
-    "#np .btns{display:flex;gap:1.75rem;margin-top:1.25rem}" +
-    "#np .b{width:5.25rem;height:5.25rem;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);transition:transform 220ms var(--spring,ease-out),background 140ms}" +
-    "#np .b svg{width:2.4rem;height:2.4rem;fill:currentColor}#np .b.focus{background:#fff;color:#17121a;transform:scale(1.14)}" +
-    "#np .rgt{flex:1;min-width:0;position:relative;overflow:hidden}" +
-    "#np .lyr{position:absolute;left:0;right:0;top:42%;transition:transform 500ms var(--out,ease-out)}" +
-    "#np .lyr p{margin:0;padding:.6rem 0;font-size:2.6rem;font-weight:700;line-height:1.25;opacity:.28;transition:opacity 300ms}" +
-    "#np .lyr p.cur{opacity:1}#np .lyr p.near{opacity:.5}" +
-    "#np .note{position:absolute;left:0;right:0;top:40%;font-size:1.5rem;line-height:1.6;opacity:.6}#np .note b{display:block;font-size:2rem;opacity:1}" +
-    "#np .help{position:absolute;left:7rem;bottom:2.5rem;font-size:1.1rem;opacity:.45}";
+    "#np .times{display:flex;justify-content:space-between;height:1.9rem;margin-top:.6rem;font-size:1.35rem;font-weight:600;color:rgba(255,255,255,.62);font-variant-numeric:tabular-nums}" +
+    "#np .btns{position:absolute;left:11.9rem;top:56.6rem;width:37.5rem;display:flex;justify-content:center;align-items:center;gap:4.4rem}" +
+    "#np .b{width:6.6rem;height:6.6rem;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform 220ms var(--spring,ease-out),background-color 140ms}" +
+    "#np .b:nth-child(2){background:rgba(255,255,255,.16)}" +
+    "#np .b svg{width:3.4rem;height:3.4rem;fill:currentColor}" +
+    "#np .b.focus{background:#fff;color:#17121a;transform:scale(1.1);box-shadow:0 1.4rem 2.75rem rgba(0,0,0,.4)}" +
+    "#np .rgt{position:absolute;left:63rem;right:6.25rem;top:5.6rem;bottom:5.6rem;overflow:hidden}" +
+    "#np .lyr{position:absolute;left:0;right:0;top:34%;transition:transform 500ms var(--out,ease-out)}" +
+    "#np .lyr p{margin:0;padding:1rem 0;font-size:3.35rem;font-weight:800;line-height:1.2;letter-spacing:-.02em;opacity:.28;transition:opacity 300ms}" +
+    "#np .lyr p.cur{opacity:1}#np .lyr p.near{opacity:.45}" +
+    "#np .note{position:absolute;left:0;right:0;top:36%;font-size:1.75rem;line-height:1.6;color:rgba(255,255,255,.6)}#np .note b{display:block;margin-bottom:.75rem;font-size:3rem;color:#fff}" +
+    "#np .help{position:absolute;right:6.25rem;bottom:2.5rem;font-size:1.2rem;opacity:.4}";
   var IC = {
     note: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     prev: '<svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z"/></svg>',
@@ -62,8 +65,8 @@
     pill = document.createElement("div"); pill.id = "npill"; pill.setAttribute("aria-live", "polite");
     pill.innerHTML = '<div class="art"></div><div class="t"><b></b><span></span></div><div class="eq"><i></i><i></i><i></i><i></i></div>';
     root = document.createElement("div"); root.id = "np"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Now playing");
-    root.innerHTML = '<div class="lft"><div class="art" id="np-art"></div><h2 id="np-title"></h2><div class="by" id="np-by"></div>' +
-      '<div class="prog"><i id="np-bar"></i></div><div class="times"><span id="np-at"></span><span id="np-len"></span></div><div class="btns" id="np-btns"></div></div>' +
+    root.innerHTML = '<div id="np-bg"></div><div class="art cv" id="np-art"></div><div class="meta"><h2 id="np-title"></h2><div class="by" id="np-by"></div>' +
+      '<div class="prog"><i id="np-bar"></i></div><div class="times"><span id="np-at"></span><span id="np-len"></span></div></div><div class="btns" id="np-btns"></div>' +
       '<div class="rgt" id="np-right"></div><div class="help">Left and right to choose. OK to use. Back to close.</div>';
     document.body.appendChild(pill); document.body.appendChild(root);
   }
@@ -90,6 +93,7 @@
     if (root._k !== k) {
       root._k = k; lyricAt = -2;
       $("np-art").innerHTML = artHtml();
+      $("np-bg").innerHTML = now && now.cover ? '<img class="bg" alt="" src="' + H.base() + "/api/cover-blur/" + esc(now.cover) + '.jpg" onerror="this.remove()">' : "";
       $("np-title").textContent = now ? now.title : "Nothing is playing";
       $("np-by").textContent = now ? [now.artist, now.app].filter(Boolean).join("  ·  ") : "Start music in Spotify or another music app.";
       var right = $("np-right"), lines = (now && now.lyrics) || [];
@@ -104,7 +108,7 @@
     if (!open) return;
     var p = position();
     $("np-at").textContent = now ? clock(p) : "";
-    $("np-len").textContent = now && now.duration ? clock(now.duration) : "";
+    $("np-len").textContent = now && now.duration ? "-" + clock(now.duration - p) : "";
     $("np-bar").style.transform = "scaleX(" + (now && now.duration ? p / now.duration : 0) + ")";
     var lyr = $("np-lyr");
     if (!lyr || !now) return;

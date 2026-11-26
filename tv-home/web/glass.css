@@ -1,0 +1,53 @@
+/* The glass look, only with the "New extras" feature (html.extras). The TV's WebView is too weak for live blur, so
+   "glass" is a pre-blurred copy of the wallpaper (--glass-img), a light tint and bright edges. */
+@font-face { font-family: "Nunito"; font-weight: 600 800; font-display: block; src: url(fonts/nunito-latin.woff2) format("woff2"); }
+
+/* a full screen over the blurred wallpaper */
+.glass-bg { background: linear-gradient(rgba(10, 6, 16, 0.42), rgba(10, 6, 16, 0.55)), var(--glass-img, linear-gradient(135deg, #2c2660, #7a4a78 55%, #6b4030)) center / cover no-repeat, #1c1424; }
+
+/* ---------- home: only the top buttons and the dock change. The clock, date and weather stay as they are. ---------- */
+html.extras.theme-night .qbtn:not(.focus), html.extras.theme-night .apps .grid {
+  background-color: transparent;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.08)), linear-gradient(rgba(20, 14, 26, 0.2), rgba(20, 14, 26, 0.2)), var(--glass-img, linear-gradient(#3a2e46, #3a2e46));
+  background-size: 100% 100%, 100% 100%, 100vw 100vh;
+  background-position: 0 0, 0 0, var(--gx, 0) var(--gy, 0);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0.09rem 0 rgba(255, 255, 255, 0.5), inset 0 -0.0625rem 0 rgba(255, 255, 255, 0.14), inset 0 0 0 0.0625rem rgba(255, 255, 255, 0.14), 0 1.5rem 3.75rem rgba(0, 0, 0, 0.28);
+}
+html.extras .qbtn svg.fi { fill: currentColor; stroke: none; }
+
+/* Dock Style: Wide */
+html.extras.dock-wide.theme-night .grid { grid-auto-rows: var(--dh); column-gap: 1.25rem; padding: 1.25rem 1.5rem; border-radius: 2.75rem; }
+html.extras.dock-wide.theme-night .app { width: var(--dw); height: var(--dh); }
+html.extras.dock-wide.theme-night .app .face { border-radius: 1.25rem; }
+html.extras.dock-wide.theme-night .app:not(.focus) .face img { filter: none; }
+html.extras.dock-wide.theme-night .app.focus { transform: scale(1.18) translateY(-0.6rem); }
+html.extras.dock-wide.theme-night .app.near-l { transform: translateX(-0.5rem) scale(1.04); }
+html.extras.dock-wide.theme-night .app.near-r { transform: translateX(0.5rem) scale(1.04); }
+
+/* ---------- Settings, laid out like Apple TV: the title on top, a large picture left, the list right ---------- */
+html.extras #settings { background: linear-gradient(rgba(10, 6, 16, 0.42), rgba(10, 6, 16, 0.55)), var(--glass-img, linear-gradient(135deg, #2c2660, #7a4a78 55%, #6b4030)) center / cover no-repeat, #1c1424; }
+html.extras #settings .settings-panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: none; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; transform-origin: 50% 50%; }
+html.extras #settings.behind .settings-panel { opacity: 0.1; transform: none; }
+html.extras #settings h2 { position: absolute; left: 0; right: 0; top: 4.5rem; margin: 0; text-align: center; font-size: 3.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.028em; }
+html.extras #settings .settings-list, html.extras #settings .settings-list.cats { position: absolute; left: 60rem; top: 12.75rem; bottom: 4.5rem; width: 52rem; display: flex; flex-direction: column; flex: none; gap: 0.5rem; padding: 0.5rem 1.25rem; margin-left: -1.25rem; overflow-y: auto; }
+html.extras #settings .srow, html.extras #settings .scat { display: flex; flex-direction: row; flex: none; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.5rem; padding: 0 1.75rem 0 2.25rem; border-radius: 1.5rem; background: rgba(255, 255, 255, 0.11); color: #fff; font-size: 1.875rem; font-weight: 500; }
+html.extras #settings .scat b { font-size: 1.875rem; font-weight: 500; }
+html.extras #settings .scat span { margin-left: auto; font-size: 1.75rem; color: rgba(255, 255, 255, 0.55); }
+html.extras #settings .srow .sv { margin-left: auto; font-size: 1.75rem; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+html.extras #settings .scat::after, html.extras #settings .srow .sv::after { content: ""; display: inline-block; width: 0.65rem; height: 0.65rem; margin-left: 1.1rem; border-top: 0.2rem solid currentColor; border-right: 0.2rem solid currentColor; opacity: 0.55; transform: translateY(-0.08rem) rotate(45deg); }
+html.extras #settings .scat::after { flex: none; margin-left: 0; }
+html.extras #settings .srow.focus, html.extras #settings .scat.focus { background: #fff; color: #111; font-weight: 650; transform: scale(1.045); box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, 0.42); }
+html.extras #settings .scat.focus b { font-weight: 650; }
+html.extras #settings .srow.focus .sv, html.extras #settings .scat.focus span { color: rgba(0, 0, 0, 0.5); }
+html.extras #settings .srow.shead { min-height: 3rem; margin-top: 0.75rem; padding-bottom: 0; background: none; font-size: 1.45rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.55); }
+html.extras #settings .srow.shead .sv { display: none; }
+html.extras #settings .settings-note { position: absolute; left: 60rem; right: 4rem; bottom: 1rem; margin: 0; }
+html.extras #settings .settings-help { position: absolute; left: 9rem; width: 38rem; bottom: 2.5rem; text-align: center; }
+#sart { display: none; }
+html.extras #sart { display: block; position: absolute; left: 9rem; width: 38rem; top: 19rem; text-align: center; }
+#sart .sq { width: 27rem; height: 27rem; margin: 0 auto; display: flex; align-items: center; justify-content: center; border-radius: 6.5rem; box-shadow: inset 0 0.125rem 0 rgba(255, 255, 255, 0.4), 0 2.5rem 5rem rgba(0, 0, 0, 0.4); }
+#sart .sq svg { width: 15rem; height: 15rem; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#sart .sq svg.fi { fill: #fff; stroke: none; }
+#sart .pv { width: 37.5rem; height: 21.1rem; margin: 0 auto; border-radius: 1.9rem; overflow: hidden; position: relative; background: #000; box-shadow: 0 2.5rem 5rem rgba(0, 0, 0, 0.45); }
+#sart p { margin: 3rem auto 0; max-width: 34rem; font-size: 1.7rem; line-height: 1.5; color: rgba(255, 255, 255, 0.65); }

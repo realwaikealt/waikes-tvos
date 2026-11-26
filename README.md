@@ -422,7 +422,7 @@ TV home (tv-home/)      --->  bridge (for shows and picks)               (Androi
 - The five scene backgrounds (`scene-*.jpg`) were generated for this project and are free to use.
   Listed in `tv-home/web/backgrounds/CREDITS.md`.
 - The streaming app logos in `remote/src/app-logos/` belong to their owners.
-- Fonts: Inter and Antonio (both SIL Open Font Licence).
+- Fonts: Inter, Antonio and Nunito (all SIL Open Font Licence).
 - Show data and posters: JustWatch (credit them if you publish anything built on this).
 - Weather: Open-Meteo.
 
@@ -432,6 +432,6 @@ MIT licence, see `LICENSE`.
 
 Waike’s tvOS includes open-source software and content. It started from [couch-tv](https://github.com/Seagey/couch-tv)
 by Seagey (MIT licence) and is developed from the fork `realwaikealt/couch-tv-testing`; the upstream copyright notice stays in
-`LICENSE` next to the notice for the new work, as the licence requires. Also: Inter and Antonio fonts (SIL Open Font Licence),
+`LICENSE` next to the notice for the new work, as the licence requires. Also: Inter, Antonio and Nunito fonts (SIL Open Font Licence),
 weather by Open-Meteo, show data and posters from JustWatch, and the
 streaming app logos belong to their owners. Details: `tv-home/web/backgrounds/CREDITS.md`.

@@ -138,6 +138,14 @@ async def _lookup(splits):
     return out
 
 
+def _blur(path, out):
+    """A cover turned into the soft colour wash behind the music screen."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    im = Image.open(path).convert("RGB").resize((96, 96)).filter(ImageFilter.GaussianBlur(12))
+    ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(1.4)).enhance(0.62).resize((480, 480)).save(out + ".part", "JPEG", quality=88)
+    os.replace(out + ".part", out)
+
+
 def parse_lrc(text):
     lines = []
     for raw in text.splitlines():
@@ -201,5 +209,16 @@ def routes(r, get_tv, tv_id_of):
             raise web.HTTPNotFound()
         return web.FileResponse(path, headers={"Content-Type": "image/jpeg", "Cache-Control": "max-age=604800"})
 
+    async def h_cover_blur(request):
+        rid = request.match_info["id"]
+        path = os.path.join(COVERS, rid + ".jpg")
+        if not re.fullmatch(r"[0-9a-f-]{36}", rid) or not os.path.isfile(path):
+            raise web.HTTPNotFound()
+        out = os.path.join(COVERS, rid + "-blur.jpg")
+        if not os.path.isfile(out):
+            await asyncio.get_running_loop().run_in_executor(None, _blur, path, out)
+        return web.FileResponse(out, headers={"Content-Type": "image/jpeg", "Cache-Control": "max-age=604800"})
+
+    r.add_get("/api/cover-blur/{id}.jpg", h_cover_blur)
     r.add_get("/api/nowplaying", h_now)
     r.add_get("/api/cover/{id}.jpg", h_cover)
