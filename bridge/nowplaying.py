@@ -37,47 +37,100 @@ def parse(text, uptime_ms=None):
         md = re.search(r"metadata:\s*size=\d+, description=(.*)", block)
         if not st or not md or int(st.group(1)) not in (2, 3):
             continue
-        parts = md.group(1).strip().rsplit(", ", 2)
-        parts += [""] * (3 - len(parts))
-        title, artist, album = ["" if p == "null" else p for p in parts]
-        if not title:
+        head, _, album = md.group(1).strip().rpartition(", ")
+        if not head:
+            head, album = album, ""
+        bits = head.split(", ")
+        # "title, artists, album": titles rarely have commas, several artists always do, so try the first comma first
+        splits = [(", ".join(bits[:i]), ", ".join(bits[i:])) for i in range(1, len(bits))] or [(head, "")]
+        title, artist = splits[0]
+        album = "" if album == "null" else album
+        artist = "" if artist == "null" else artist
+        if not title or title == "null":
             continue
         playing = int(st.group(1)) == 3
         pos = max(0, int(st.group(2)))
         if playing and uptime_ms:
             pos += max(0, int((uptime_ms - int(st.group(4))) * float(st.group(3))))
         hit = {"package": pkg.group(1), "app": MUSIC[pkg.group(1)], "title": title, "artist": artist,
-               "album": album, "playing": playing, "position": pos // 1000}
+               "album": album, "playing": playing, "position": pos // 1000, "splits": splits[:3]}
         if playing:
             return hit
         best = best or hit
     return best
 
 
-async def _lookup(title, artist):
-    """Length and an album release id from MusicBrainz, once per song, at most one request a second."""
+async def _search(s, title, artist):
     global _mb_at
-    key = (title, artist)
-    if key in _info:
-        return _info[key]
     wait = 1.1 - (time.time() - _mb_at)
+    _mb_at = time.time() + max(0, wait)
     if wait > 0:
         await asyncio.sleep(wait)
-    _mb_at = time.time()
     clean = lambda v: re.sub(r'["\\]', " ", v)
-    query = 'recording:"%s" AND artist:"%s"' % (clean(title), clean(artist))
-    out = {"duration": None, "release": None}
-    try:
-        async with ClientSession(timeout=ClientTimeout(total=8), headers=UA) as s:
-            async with s.get("https://musicbrainz.org/ws/2/recording", params={"query": query, "limit": "5", "fmt": "json"}) as r:
-                found = (await r.json()).get("recordings") or []
-        for rec in found:
-            if int(rec.get("score") or 0) < 90:
+    query = 'recording:"%s" AND artist:"%s"' % (clean(title), clean(artist.split(", ")[0]))
+    async with s.get("https://musicbrainz.org/ws/2/recording", params={"query": query, "limit": "25", "fmt": "json"}) as r:
+        r.raise_for_status()
+        return [x for x in (await r.json()).get("recordings") or [] if int(x.get("score") or 0) >= 90]
+
+
+def groups(recordings):
+    """Album ids to try for a cover: real albums and singles before compilations."""
+    ranked = []
+    for rec in recordings:
+        for rel in rec.get("releases") or []:
+            g = rel.get("release-group") or {}
+            if not g.get("id"):
                 continue
-            out["duration"] = out["duration"] or (rec["length"] // 1000 if rec.get("length") else None)
-            out["release"] = out["release"] or next((x["id"] for x in rec.get("releases") or []), None)
+            rank = (bool(g.get("secondary-types")), rel.get("status") != "Official",
+                    {"Album": 0, "Single": 1, "EP": 1}.get(g.get("primary-type"), 2), rel.get("date") or "9999")
+            ranked.append((rank, g["id"]))
+    out = []
+    for _, gid in sorted(ranked):
+        if gid not in out:
+            out.append(gid)
+    return out
+
+
+async def _cover(s, gid):
+    """True once this album's cover is saved here."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", gid):
+        return False
+    path = os.path.join(COVERS, gid + ".jpg")
+    if os.path.isfile(path):
+        return True
+    async with s.get("https://coverartarchive.org/release-group/%s/front-500" % gid) as r:
+        if r.status != 200:
+            return False
+        raw = await r.read()
+    if len(raw) > 5 * 1024 * 1024:
+        return False
+    os.makedirs(COVERS, exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(raw)
+    return True
+
+
+async def _lookup(splits):
+    """The right title and artists, the song's length and a saved cover, once per song."""
+    key = tuple(splits[0])
+    if key in _info:
+        return _info[key]
+    out = {"title": key[0], "artist": key[1], "duration": None, "cover": None}
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=15), headers=UA) as s:
+            for title, artist in splits:
+                found = await _search(s, title, artist)
+                if not found:
+                    continue
+                out.update(title=title, artist=artist)
+                out["duration"] = next((x["length"] // 1000 for x in found if x.get("length")), None)
+                for gid in groups(found)[:5]:
+                    if await _cover(s, gid):
+                        out["cover"] = gid
+                        break
+                break
     except Exception as e:
-        log.warning("musicbrainz: %s", e)
+        log.warning("song lookup: %s", e)
         return out   # not kept, so it is asked again later
     if len(_info) > 300:
         _info.clear()
@@ -133,9 +186,11 @@ def routes(r, get_tv, tv_id_of):
         now = await current(get_tv(), tv_id_of())
         if not now:
             return web.json_response({"ok": True, "now": None})
-        info = await _lookup(now["title"], now["artist"])
-        return web.json_response({"ok": True, "now": dict(now, duration=info["duration"], cover=info["release"],
-                                                          lyrics=lyrics_for(now["title"], now["artist"]))})
+        info = dict(await _lookup(now["splits"]))
+        cover = info.pop("cover")
+        song = {k: v for k, v in now.items() if k != "splits"}
+        song.update(info, cover=cover)
+        return web.json_response({"ok": True, "now": dict(song, lyrics=lyrics_for(song["title"], song["artist"]))})
 
     async def h_cover(request):
         rid = request.match_info["id"]
@@ -143,20 +198,7 @@ def routes(r, get_tv, tv_id_of):
             raise web.HTTPNotFound()
         path = os.path.join(COVERS, rid + ".jpg")
         if not os.path.isfile(path):
-            try:
-                async with ClientSession(timeout=ClientTimeout(total=20), headers=UA) as s:
-                    async with s.get("https://coverartarchive.org/release/%s/front-500" % rid) as resp:
-                        if resp.status != 200:
-                            raise web.HTTPNotFound()
-                        raw = await resp.read()
-            except web.HTTPException:
-                raise
-            except Exception as e:
-                log.warning("cover: %s", e)
-                raise web.HTTPNotFound()
-            os.makedirs(COVERS, exist_ok=True)
-            with open(path, "wb") as f:
-                f.write(raw[:5 * 1024 * 1024])
+            raise web.HTTPNotFound()
         return web.FileResponse(path, headers={"Content-Type": "image/jpeg", "Cache-Control": "max-age=604800"})
 
     r.add_get("/api/nowplaying", h_now)

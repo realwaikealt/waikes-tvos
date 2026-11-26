@@ -854,6 +854,15 @@
     "Only on Asher's TV (the New extras switch).",
     "Now Playing still needs a test with a real song. Lyrics only show from files you add yourself."
    ]
+  },
+  {
+   "id": "20261126-05",
+   "date": "2026-11-26",
+   "time": "12:37",
+   "version": "1.0.46",
+   "type": "fixed",
+   "title": "Now Playing artwork for songs with two artists",
+   "summary": "Songs with more than one artist now show the right title, artists, length and album cover."
   }
  ],
  "board": [
