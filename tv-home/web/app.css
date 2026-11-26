@@ -293,6 +293,9 @@ body {
 /* the picture button always says which mode the TV is in */
 .theme-night #q-picture span { display: inline; }
 .theme-night .qbtn.focus { background: #fff; color: #111; }
+.theme-night .qbtns.tight { gap: 0.5rem; }
+.theme-night .qbtns.tight .qbtn { min-width: 4.5rem; height: 4.5rem; padding: 0 1.25rem; border-radius: 2.25rem; }
+.theme-night .qbtns.tight .qbtn svg { width: 2rem; height: 2rem; }
 
 /* Keep watching: three glass cards */
 .theme-night .shelf { top: 40rem; left: var(--safe-x); right: var(--safe-x); }

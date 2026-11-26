@@ -25,7 +25,7 @@
   // read in readConfig() once the page starts (mock.js fills them in for previews). See docs/CONFIG.md.
   var CFG = {}, HOME = {}, TVCFG = {}, QUICK = [], SET = {}, SCENES_ALL = [], NOSCENES = false;
   var WXCFG = { lat: -33.8688, lon: 151.2093, place: "Sydney", timezone: "Australia/Sydney" };
-  var QUICK_ALL = ["sleep", "picture", "input", "picpage", "game", "ask", "settings"];
+  var QUICK_ALL = ["sleep", "picture", "input", "picpage", "game", "ask", "lights", "settings"];
   var CLOCK24 = false;
 
   // What this TV keeps for itself (app order, people order, new apps). Written to the
@@ -210,6 +210,7 @@
     if (SET.hide && SET.hide.length) QUICK = QUICK.filter(function (q) { return SET.hide.indexOf(q) < 0; });
     // Ask Claude shows whenever the bridge has it switched on (unless hidden in Settings)
     if (CFG.ask && CFG.ask.enabled && QUICK.indexOf("ask") < 0 && !(SET.hide && SET.hide.indexOf("ask") >= 0)) QUICK.push("ask");
+    if (featOn("govee") && QUICK.indexOf("lights") < 0) QUICK.push("lights");
     if (QUICK.indexOf("settings") < 0) QUICK.push("settings");   // always there, so there is always a way back in
     // One look: the Night scenes. Old saved looks (tvhome.look, tvhome.look.hold, settings look/auto, home.look) are ignored.
     document.documentElement.classList.add("theme-night");
@@ -441,6 +442,7 @@
     var q = (TVCFG.quick || ["sleep", "picture"]).filter(function (x, i, a) { return QUICK_ALL.indexOf(x) >= 0 && a.indexOf(x) === i; });
     if (SET.hide && SET.hide.length) q = q.filter(function (x) { return SET.hide.indexOf(x) < 0; });
     if (CFG.ask && CFG.ask.enabled && q.indexOf("ask") < 0 && !(SET.hide && SET.hide.indexOf("ask") >= 0)) q.push("ask");
+    if (featOn("govee") && q.indexOf("lights") < 0) q.push("lights");
     if (q.indexOf("settings") < 0) q.push("settings");
     return q;
   }
@@ -505,6 +507,7 @@
       if (q === "picture") return !OFFLINE && picShown;
       if (q === "settings") return true;
       if (q === "ask") return askOn();
+      if (q === "lights") return !OFFLINE && featOn("govee") && !!window.TVOS_LIGHTS;
       if (q === "picpage" || q === "game") return !OFFLINE;
       if (q === "input") return !OFFLINE || nativeInputs();
       return false;
@@ -529,6 +532,7 @@
       if (oldK) vis.forEach(function (q) { if (oldK.split(",").indexOf(q) < 0) pulse($("q-" + q), "fresh"); });
     }
     $("quick").classList.toggle("none", !vis.length);
+    box.classList.toggle("tight", vis.length >= 6 && vis.indexOf("lights") >= 0);   // six round buttons would reach the date
     quickEls = vis.map(function (q) { return $("q-" + q); });
     var m = minutesLeft();
     vis.forEach(function (q) {
@@ -547,6 +551,8 @@
         el.innerHTML = ICONS.game + "<span>Game mode</span>";
       } else if (q === "ask") {
         el.innerHTML = ICONS.ask + "<span>Ask Claude</span>";
+      } else if (q === "lights") {
+        el.innerHTML = ((window.TVOS_LIGHTS && TVOS_LIGHTS.icon) || "") + "<span>Lights</span>";
       } else if (q === "settings") {
         el.innerHTML = ICONS.gear + "<span>Settings</span>";
       }
@@ -616,6 +622,7 @@
     else if (q === "picpage") openTvPage("picture");
     else if (q === "game") openTvPage("game");
     else if (q === "ask") openAsk();
+    else if (q === "lights") { if (window.TVOS_LIGHTS) TVOS_LIGHTS.open(); }
     else if (q === "settings") openSettings();
   }
   // ---------------- Ask Claude, on the TV ----------------
@@ -1234,7 +1241,7 @@
   ];
   function catOf(k) {
     if (k === "clock" || k === "unit" || k === "date") return "clock";
-    if (k === "secs" || k === "bg" || k === "light" || k === "startup" || k === "!startplay" || k === "saver" || k === "!saverplay" || k === "!wp" || k.indexOf("scene:") === 0) return "look";
+    if (k === "secs" || k === "bg" || k === "light" || k === "startup" || k === "!startplay" || k === "saver" || k === "!saverplay" || k === "!wp" || k === "!lights" || k.indexOf("scene:") === 0) return "look";
     if (k === "dock" || k.indexOf("arr:") === 0 || k.indexOf("!web") === 0 || k === "!airpods") return "apps";
     if (k.indexOf("q:") === 0 || k === "!picpage" || k === "!game") return "buttons";
     if (k === "!devlog" || k === "!messages") return "inbox";
@@ -1256,19 +1263,20 @@
   function sceneOn(id) { return !NOSCENES && SCENES.some(function (x) { return x.id === id; }); }
   // Feature switches: id, label (mirrors bridge/features.py REGISTRY, so Settings works with the bridge off too)
   var FEATS = [["wallpaper", "Wallpaper Engine backgrounds"], ["messages", "TV messages"], ["devlog", "Dev log"],
-    ["startup", "Startup animation"], ["screensaver", "Screensaver"], ["ask", "Ask Claude"], ["webapps", "Web apps"], ["streaming", "PC streaming (parked)"]];
+    ["startup", "Startup animation"], ["screensaver", "Screensaver"], ["ask", "Ask Claude"], ["webapps", "Web apps"], ["govee", "Govee lights"], ["streaming", "PC streaming (parked)"]];
   function featOn(id) {
     var f = (window.COUCH_CONFIG && window.COUCH_CONFIG.features) || {};
-    return id === "streaming" ? f[id] === true : f[id] !== false;
+    return id === "streaming" || id === "govee" ? f[id] === true : f[id] !== false;   // these two are off unless switched on
   }
   function featSet(id, on) {
     var c = window.COUCH_CONFIG = window.COUCH_CONFIG || {};
     c.features = c.features || {};
     c.features[id] = !!on;
+    if (id === "govee") { SET.govee_seen = 1; saveSet(); }
     if (id === "screensaver") { try { window.TVOS && TVOS.keep("tvhome.saver_on", on ? "1" : "0"); } catch (e) {} }
     api("POST", "/api/features", { id: id, on: !!on }).catch(function (e) { setFlash = "Couldn't save that: " + e.message; renderSettings(); });
     // Rows, popups and the animation read the switch when they run; tiles and the Ask button are built at start.
-    setFlash = (id === "ask" || id === "webapps" || id === "streaming") ? "Saved. Restart the home to see it on the dock (Settings > Developer, or restart from the phone)." : "";
+    setFlash = (id === "ask" || id === "webapps" || id === "streaming" || id === "govee") ? "Saved. Restart the home to see it on the dock (Settings > Developer, or restart from the phone)." : "";
     renderSettings();
   }
   function setRows() {
@@ -1289,6 +1297,7 @@
       { k: "arr:hidden", label: "Hidden apps tab", cur: ARR.prefs.show_hidden ? 1 : 0, opts: [[1, "Shown"], [0, "Off"]] }
     ];
     if (window.TVOS_WP) rows.push({ k: "!wp", label: "Wallpaper", action: window.TVOS_WP.label() });
+    if (window.TVOS_LIGHTS && !OFFLINE && featOn("govee")) rows.push({ k: "!lights", label: "Lights", action: "Open" });
     SCENES_ALL.forEach(function (sc) {
       rows.push({ k: "scene:" + sc.id, label: "Scene: " + (SCENE_NAMES[sc.id] || sc.id), cur: sceneOn(sc.id) ? 1 : 0, opts: [[1, "On"], [0, "Off"]] });
     });
@@ -1333,7 +1342,10 @@
       rows.push({ k: "!reloadhome", label: "Reload home (turns developer mode off)", action: "Reload" });
       rows.push({ k: "!reset", label: "Put all settings back", action: "Reset" });
     }
-    FEATS.forEach(function (f) { rows.push({ k: "feat:" + f[0], label: f[1], cur: featOn(f[0]) ? 1 : 0, opts: [[1, "On"], [0, "Off"]] }); });
+    FEATS.forEach(function (f) {
+      if (f[0] === "govee" && !featOn("govee") && !SET.govee_seen) return;   // only on a TV that has had lights
+      rows.push({ k: "feat:" + f[0], label: f[1], cur: featOn(f[0]) ? 1 : 0, opts: [[1, "On"], [0, "Off"]] });
+    });
     var HIDE = { wallpaper: ["!wp"], startup: ["startup", "!startplay", "!startreplay"], screensaver: ["saver", "!saverplay"], devlog: ["!devlog"], messages: ["!messages"] };
     rows = rows.filter(function (r) {
       for (var id in HIDE) if (!featOn(id) && HIDE[id].indexOf(r.k) >= 0) return false;
@@ -1602,6 +1614,7 @@
     }
     if (r.k === "!rhome") { runRestart("home"); return; }
     if (r.k === "!wp") { if (window.TVOS_WP) TVOS_WP.open(); return; }
+    if (r.k === "!lights") { if (window.TVOS_LIGHTS) TVOS_LIGHTS.open(); return; }
     if (r.k === "!saverplay") {
       closeSettings();
       setTimeout(function () { if (window.TVSS) TVSS.start(); }, 450);

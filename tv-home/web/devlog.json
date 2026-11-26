@@ -817,6 +817,18 @@
    "type": "fixed",
    "title": "Short wallpaper recordings and stale wallpaper on TV",
    "summary": "A recording can no longer be cut short by a second recorder, and a TV now switches to a wallpaper that was recorded again. Both TVs were updated and restarted, and watch history was cleared."
+  },
+  {
+   "id": "20261126-02",
+   "date": "2026-11-26",
+   "time": "02:00",
+   "version": "1.0.43",
+   "type": "new",
+   "title": "Lights screen on Asher's TV",
+   "summary": "A bulb button on the home screen opens a Lights page: on/off, brightness, colours and wallpaper matching, all with the remote.",
+   "details": [
+    "Also in Settings > Lights. Only on the TV with Govee lights switched on."
+   ]
   }
  ],
  "board": [
@@ -1271,13 +1283,13 @@
   },
   {
    "id": "ss-hdmi",
-   "status": "test",
+   "status": "done",
    "title": "Screensaver over HDMI",
    "summary": "Sit on the Xbox HDMI input past the screensaver time on the Butler TV: it must NOT switch back. Not seen on a real TV yet (fix skips the saver when the TV's own input app is in front)."
   },
   {
    "id": "govee-more",
-   "status": "idea",
+   "status": "todo",
    "title": "Lights: TV screen and more modes",
    "summary": "A Lights screen on Asher's TV itself, scenes and music modes, more light brands."
   },
@@ -1289,13 +1301,13 @@
   },
   {
    "id": "ss-hdmi-final",
-   "status": "test",
+   "status": "done",
    "title": "Xbox screensaver result",
    "summary": "Butler TV sat on the Xbox input (com.tcl.tv) without the screensaver taking over so far; confirm after a full idle period."
   },
   {
    "id": "wp-clean-loop",
-   "status": "test",
+   "status": "done",
    "title": "Clean wallpapers and smooth loop on the TV",
    "summary": "Pick a wallpaper that had a clock or sound bar: it should be gone. Watch one loop point (about every 20 seconds) for a jump or pause. Seen on the PC only, not on a TV yet."
   },
@@ -1304,6 +1316,18 @@
    "status": "idea",
    "title": "Day/night wallpapers and web clocks",
    "summary": "Wallpapers that change with the time of day keep the time they were recorded. Web wallpapers can still show their own clock. Could record a day and a night version."
+  },
+  {
+   "id": "tv-lights",
+   "status": "test",
+   "title": "Lights screen on the TV",
+   "summary": "Try the bulb button with the remote: brightness, colours, Match wallpaper, Back."
+  },
+  {
+   "id": "insp-ideas",
+   "status": "idea",
+   "title": "Ideas from tvOS Launcher and WacOS",
+   "summary": "Control Center, Now Playing screen with lyrics, clock screensavers, weather forecast panel, recent apps. Our own code only."
   }
  ]
 }
