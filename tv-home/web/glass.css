@@ -27,6 +27,8 @@ html.extras.dock-wide.theme-night .app:not(.focus) .face img { filter: none; }
 html.extras.dock-wide.theme-night .app.focus { transform: scale(1.18) translateY(-0.6rem); }
 html.extras.dock-wide.theme-night .app.near-l { transform: translateX(-0.5rem) scale(1.04); }
 html.extras.dock-wide.theme-night .app.near-r { transform: translateX(0.5rem) scale(1.04); }
+/* More apps is a grid: only the chosen app lifts, so the others stay evenly spaced */
+html.extras.expanded.theme-night .app.near-l, html.extras.expanded.theme-night .app.near-r { transform: none; }
 
 /* ---------- Settings, laid out like Apple TV: the title on top, a large picture left, the list right ---------- */
 html.extras #settings { background: linear-gradient(rgba(10, 6, 16, 0.42), rgba(10, 6, 16, 0.55)), var(--glass-img, linear-gradient(135deg, #2c2660, #7a4a78 55%, #6b4030)) center / cover no-repeat, #1c1424; }
