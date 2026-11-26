@@ -779,8 +779,6 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- never stuck: the native grid
     // The startup splash is plain black. The page's own startup screen (startup.js) takes over from it.
-    // The startup splash: the dark ground, a soft glow and the mark springing in with its lines drawn on
-    // (plain black). The page's own startup screen (startup.js) takes over from it.
     private var woke = false
     private val wakeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: Intent?) { woke = true; if (resumed) maybeWake() }
