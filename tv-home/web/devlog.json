@@ -1328,6 +1328,12 @@
    "status": "idea",
    "title": "Ideas from tvOS Launcher and WacOS",
    "summary": "Control Center, Now Playing screen with lyrics, clock screensavers, weather forecast panel, recent apps. Our own code only."
+  },
+  {
+   "id": "wacos-permission",
+   "status": "todo",
+   "title": "WacOS permission (waiting on the developer)",
+   "summary": "Asked in github.com/renzyxx/WacOS/issues/127. Do not use any WacOS code unless the developer says yes there or updates LICENSE."
   }
  ]
 }
