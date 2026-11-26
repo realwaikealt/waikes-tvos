@@ -115,7 +115,7 @@ class WebAppActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(Ui.px(this@WebAppActivity, 32), Ui.px(this@WebAppActivity, 16), Ui.px(this@WebAppActivity, 32), Ui.px(this@WebAppActivity, 18))
             maxWidth = Ui.px(this@WebAppActivity, 1240)
-            background = Ui.panel(this@WebAppActivity, 32, 0xF0221820.toInt())
+            background = Ui.panel(this@WebAppActivity, 32, 0xF02C2433.toInt())
             visibility = View.GONE
         }
         root.addView(note, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.px(this@WebAppActivity, 48) })
@@ -233,11 +233,11 @@ class WebAppActivity : Activity() {
         return "<html><head><meta name=viewport content=\"width=device-width,initial-scale=1\"></head>" +
             "<body style=\"margin:0;background:#120d13;color:#f5f5f7;font-family:-apple-system,Inter,system-ui,'Segoe UI',Roboto,sans-serif;" +
             "display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;-webkit-font-smoothing:antialiased\">" +
-            "<div style=\"width:640px;max-width:90vw;padding:44px 40px 36px;border-radius:40px;background:#221820;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 32px 80px rgba(0,0,0,.6)\">" +
+            "<div style=\"width:640px;max-width:90vw;padding:44px 40px 36px;border-radius:40px;background:#2C2433;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 32px 80px rgba(0,0,0,.6)\">" +
             "<svg width=72 height=72 viewBox=\"0 0 72 72\" fill=none stroke=\"#f5f5f7\" stroke-width=5 stroke-linecap=round>" +
             "<circle cx=36 cy=36 r=28 opacity=.9 /><path d=\"M16 56 56 16\" /></svg>" +
             "<h1 style=\"margin:22px 0 10px;font-size:40px;line-height:48px;font-weight:700;letter-spacing:-.02em\">Page blocked</h1>" +
-            "<p style=\"margin:0;font-size:22px;line-height:30px;color:rgba(245,245,247,.64)\">Asher\u2019s tvOS stopped this page from loading" + (if (safe.isEmpty()) "" else " ($safe)") + ".</p>" +
+            "<p style=\"margin:0;font-size:22px;line-height:30px;color:rgba(245,245,247,.64)\">asherOS stopped this page from loading" + (if (safe.isEmpty()) "" else " ($safe)") + ".</p>" +
             "<p style=\"margin:22px 0 0;font-size:20px;color:rgba(245,245,247,.42)\">Press Back to return.</p></div></body></html>"
     }
 
@@ -470,7 +470,7 @@ class WebAppActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(Ui.px(this@WebAppActivity, 18), Ui.px(this@WebAppActivity, 12), Ui.px(this@WebAppActivity, 18), Ui.px(this@WebAppActivity, 12))
-            background = Ui.panel(this@WebAppActivity, 44, 0xF5221820.toInt())
+            background = Ui.panel(this@WebAppActivity, 44, 0xF52C2433.toInt())
             visibility = View.GONE
         }
         toolbar.addView(pill("Back") { closeToolbar(); if (web.canGoBack()) web.goBack() }, lp())
@@ -508,7 +508,7 @@ class WebAppActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(Ui.px(this@WebAppActivity, 40), Ui.px(this@WebAppActivity, 28), Ui.px(this@WebAppActivity, 40), Ui.px(this@WebAppActivity, 32))
-            background = Ui.panel(this@WebAppActivity, 40, 0xFA221820.toInt(), top = true, bottom = false)
+            background = Ui.panel(this@WebAppActivity, 40, 0xFA2C2433.toInt(), top = true, bottom = false)
             visibility = View.GONE
         }
         kbdLabel = TextView(this).apply {

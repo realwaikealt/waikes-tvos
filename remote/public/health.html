@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <title>TV Health</title>
 <style>
@@ -42,9 +42,11 @@ h1 { font-size: 34px; letter-spacing: -.022em; margin: 0; font-weight: 700; }
 button { font: inherit; color: var(--accent); background: none; border: 0; padding: 10px 4px; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .dot { transition: background .25s, box-shadow .25s; } }
 </style>
+<link rel="stylesheet" href="/os.css">
 </head>
 <body>
 <main>
+  <div class="brand" style="margin:0;padding:0 4px"><img class="mark" src="/icons/icon-192.png" alt=""><img class="word" src="/icons/wordmark.png" alt="asherOS"></div>
   <header><h1>TV Health</h1><span class="stamp" id="stamp">Checking…</span></header>
   <div id="cards" aria-live="polite"></div>
   <div class="bridge" id="bridge"></div>

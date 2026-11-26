@@ -83,7 +83,7 @@ class ScreenGuard : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Screen guard", NotificationManager.IMPORTANCE_MIN))
         val n = Notification.Builder(this, CHANNEL)
-            .setContentTitle("Asher’s tvOS")
+            .setContentTitle("asherOS")
             .setContentText("Keeps the TV from waking itself")
             .setSmallIcon(R.drawable.ic_stat_guard)   // one colour, as a status icon has to be (Android draws only the shape of a full-colour picture)
             .build()

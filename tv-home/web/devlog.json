@@ -884,6 +884,33 @@
    "details": [
     "Your home clock, date and weather did not move. New: Settings > Apps and Dock > Dock Style (Square or Wide). In Lights, hold OK on a light for brightness and color."
    ]
+  },
+  {
+   "id": "20261126-08",
+   "date": "2026-11-26",
+   "time": "15:37",
+   "version": "1.0.49",
+   "type": "fixed",
+   "title": "Smoother dock and tidier Settings",
+   "summary": "The new dock motion now runs smoothly on your TV, and long names no longer spill out of Settings rows.",
+   "details": [
+    "On the TV the dock went from about 35 to 58 frames a second."
+   ]
+  },
+  {
+   "id": "20261126-09",
+   "date": "2026-11-26",
+   "time": "15:37",
+   "version": "1.0.48",
+   "type": "improved",
+   "title": "asherOS: one look everywhere",
+   "summary": "Your TV home is now called asherOS, with a new logo, a new startup and the same Apple-style look on every screen. The phone remote and computer pages match.",
+   "details": [
+    "New startup: asher writes itself in cursive, turns into clean lettering, then OS appears. About 6 seconds.",
+    "The dock now moves like a Mac's.",
+    "Control Center is rebuilt with round buttons, glass tiles and tall sliders. The weather panel is unchanged.",
+    "About, licences, Dev log, Debug, Messages, PIN, AirPods and the other pages now share one design."
+   ]
   }
  ],
  "board": [
@@ -1413,6 +1440,12 @@
    "status": "test",
    "title": "Liquid Glass redesign (Asher's TV)",
    "summary": "Try Settings, Dock Style, Lights (hold OK on a light), the new screen savers and Now Playing."
+  },
+  {
+   "id": "asheros-look",
+   "status": "test",
+   "title": "asherOS look everywhere",
+   "summary": "New name, logo, startup, Mac-style dock and matching screens on Asher's TV. Try it with the real remote, including Control Center volume and holding OK on a light."
   }
  ]
 }

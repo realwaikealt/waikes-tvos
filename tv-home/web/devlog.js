@@ -58,9 +58,10 @@
 
   function paintBadge() {
     var b = document.getElementById("dl-badge");
-    if (state !== "ready" || !all.length) { b.innerHTML = '<span class="dl-ver">Asher’s tvOS</span>'; return; }
+    var os = ((window.COUCH_CONFIG || {}).features || {}).extras === true ? "asherOS" : "Asher’s tvOS";
+    if (state !== "ready" || !all.length) { b.innerHTML = '<span class="dl-ver">' + os + "</span>"; return; }
     var last = all[all.length - 1];
-    b.innerHTML = '<span class="dl-ver">Asher’s tvOS ' + esc(last.version) + '</span><span class="dl-when">Latest update ' + esc(shortStamp(last)) + "</span>";
+    b.innerHTML = '<span class="dl-ver">' + os + " " + esc(last.version) + '</span><span class="dl-when">Latest update ' + esc(shortStamp(last)) + "</span>";
   }
 
   function paintFilters() {

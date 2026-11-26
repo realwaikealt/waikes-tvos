@@ -61,7 +61,6 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
     private var fallback: View? = null
-    private var glowPulse: android.animation.ObjectAnimator? = null
     private var splash: View? = null   // the logo over the dark ground until the page has painted its own loader
     private var pageReady = false
     private var loadFailed = false
@@ -89,7 +88,6 @@ class MainActivity : Activity() {
         airpods = if (Features.AIRPODS) AirPodsWatcher(this, root) else null
         // Same picture as the window background, so the hand-over from cold start to this view is invisible.
         splash = buildSplash()
-        splashT0 = android.os.SystemClock.uptimeMillis()
         root.addView(splash, MATCH)
         registerReceiver(wakeReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
         main.postDelayed({ hideSplash() }, SLOW_MS + 500)   // never stuck on the logo
@@ -780,10 +778,9 @@ class MainActivity : Activity() {
     }
 
     // ---------------------------------------------------------------- never stuck: the native grid
-
+    // The startup splash is plain black. The page's own startup screen (startup.js) takes over from it.
     // The startup splash: the dark ground, a soft glow and the mark springing in with its lines drawn on
-    // (splash_mark.png). The page's own startup screen (startup.js) shows the same mark and takes over.
-    private var splashT0 = 0L
+    // (plain black). The page's own startup screen (startup.js) takes over from it.
     private var woke = false
     private val wakeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context?, i: Intent?) { woke = true; if (resumed) maybeWake() }
@@ -795,7 +792,7 @@ class MainActivity : Activity() {
         }
         netCallback = null
         main.removeCallbacksAndMessages(null)
-        glowPulse?.cancel(); glowPulse = null
+        
         airpods?.onDestroy()
         io.shutdownNow()
         warm.shutdownNow()
@@ -804,35 +801,8 @@ class MainActivity : Activity() {
         pageReady = false
         super.onDestroy()
     }
-    private fun buildSplash(): View {
-        fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-        val f = FrameLayout(this).apply { setBackgroundColor(GROUND) }
-        val glow = View(this).apply {
-            background = GradientDrawable().apply {
-                gradientType = GradientDrawable.RADIAL_GRADIENT
-                gradientRadius = dp(176).toFloat()
-                colors = intArrayOf(0x57D8467F, 0x294A2F8A, 0x00120D13)
-                setGradientCenter(0.5f, 0.5f)
-            }
-            alpha = 0f; scaleX = 0.6f; scaleY = 0.6f
-            animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(100).setDuration(1100).setInterpolator(Ui.OUT).withEndAction {
-                // keep it alive while the page loads: a slow breath, stopped when the splash goes away
-                if (splash == null) return@withEndAction   // the splash has already gone: nothing would ever stop an endless animation
-                glowPulse = android.animation.ObjectAnimator.ofFloat(this, View.ALPHA, 1f, 0.55f).apply {
-                    duration = 1500; repeatMode = android.animation.ValueAnimator.REVERSE; repeatCount = android.animation.ValueAnimator.INFINITE
-                    interpolator = android.view.animation.AccelerateDecelerateInterpolator(); start()
-                }
-            }.start()
-        }
-        f.addView(glow, FrameLayout.LayoutParams(dp(352), dp(352), Gravity.CENTER))
-        val mark = ImageView(this).apply {
-            setImageResource(R.drawable.splash_mark)
-            alpha = 0f; scaleX = 0.8f; scaleY = 0.8f
-            animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(760).setInterpolator(android.view.animation.OvershootInterpolator()).start()
-        }
-        f.addView(mark, FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
-        return f
-    }
+    // plain black: the page's own startup (startup.js) draws the logo
+    private fun buildSplash(): View = View(this).apply { setBackgroundColor(Color.BLACK) }
 
     // the TV woke from standby: the page plays its short startup animation
     private fun maybeWake() {
@@ -843,10 +813,7 @@ class MainActivity : Activity() {
 
     private fun hideSplash() {
         val v = splash ?: return
-        val left = 900L - (android.os.SystemClock.uptimeMillis() - splashT0)   // let the drawing-on finish
-        if (left > 0) { main.postDelayed({ hideSplash() }, left); return }
         splash = null
-        glowPulse?.cancel(); glowPulse = null
         v.animate().alpha(0f).setDuration(Ui.SLOW).setInterpolator(Ui.OUT).withEndAction { root.removeView(v) }.start()
     }
 

@@ -26,7 +26,7 @@ CACHE_FOR = 45
 _home_cache = {}      # tv id -> (time, result)
 
 HOMES = {
-    "app.couchtv.launcher": ("ours", "Asher's tvOS"),
+    "app.couchtv.launcher": ("ours", "asherOS"),
     "com.google.android.apps.tv.launcherx": ("google", "Google TV home"),
     "com.google.android.tvlauncher": ("google", "Android TV home"),
 }

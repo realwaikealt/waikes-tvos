@@ -92,9 +92,9 @@ object MessageBanner {
         val box = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((28 * d).toInt(), (18 * d).toInt(), (28 * d).toInt(), (18 * d).toInt())
-            background = GradientDrawable().apply { setColor(Color.parseColor("#F0221820")); cornerRadius = 22 * d; setStroke((1 * d).toInt(), Color.parseColor("#33FFFFFF")) }
+            background = GradientDrawable().apply { setColor(Color.parseColor("#F52C2433")); cornerRadius = 28 * d; setStroke((1 * d).toInt(), Color.parseColor("#33FFFFFF")) }
         }
-        box.addView(TextView(c).apply { text = "Asher’s tvOS"; setTextColor(Color.parseColor("#99FFFFFF")); textSize = 12f; letterSpacing = 0.08f })
+        box.addView(TextView(c).apply { text = "asherOS"; setTextColor(Color.parseColor("#99FFFFFF")); textSize = 12f; letterSpacing = 0.08f })
         box.addView(TextView(c).apply { text = title; setTextColor(Color.WHITE); textSize = 20f; typeface = Typeface.DEFAULT_BOLD })
         if (summary.isNotBlank()) box.addView(TextView(c).apply {
             text = if (summary.length > 160) summary.take(157) + "…" else summary

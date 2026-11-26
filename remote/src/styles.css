@@ -794,3 +794,15 @@ button, a, .poster, .app-tile { -webkit-user-select: none; user-select: none; -w
 .lt-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 15px; }
 .lt-opt span { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .lt-switch, .lt-switch span { transition: none; } }
+
+/* ===== asherOS: the same colours and glass as the TV ===== */
+/* behind everything when there is no artwork: the mark's colours, very soft and still */
+.backdrop::after { content: ''; position: absolute; inset: 0; background:
+  radial-gradient(90% 55% at 6% -6%, rgba(10, 132, 255, 0.24), transparent 70%),
+  radial-gradient(85% 50% at 100% 6%, rgba(191, 90, 242, 0.24), transparent 70%),
+  radial-gradient(110% 55% at 60% 108%, rgba(255, 55, 95, 0.16), transparent 70%); }
+.backdrop.off::after { opacity: 0.35; }
+:root { --sheet: rgba(40, 32, 50, 0.62); }
+.about-head .about-logo { border-radius: 13px; display: block; }
+.about-head .about-word { display: block; width: 128px; height: auto; margin-bottom: 3px; }
+.onboard, .crash { background: radial-gradient(90% 55% at 6% -6%, rgba(10, 132, 255, 0.24), transparent 70%), radial-gradient(85% 50% at 100% 6%, rgba(191, 90, 242, 0.24), transparent 70%), #050506; }

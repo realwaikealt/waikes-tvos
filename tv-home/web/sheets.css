@@ -1,0 +1,164 @@
+/* Every screen behind a path (About, Dev log, Messages, Debug, PIN, Ask, AirPods, wallpapers, pop-ups) in the same
+   look as Settings. "New extras" only (html.extras), so other TVs keep what they had. Linked after the older sheets.
+   No live blur (the TV's WebView can't): "glass" is the pre-blurred wallpaper, a light tint and a bright top edge. */
+html.extras {
+  --panel-bg: rgba(44, 34, 52, 0.96); --warn: #ffd08a;
+  --g-fill: rgba(255, 255, 255, 0.11); --g-edge: inset 0 0.0625rem 0 rgba(255, 255, 255, 0.28), inset 0 0 0 0.0625rem rgba(255, 255, 255, 0.1);
+  --g-focus-shadow: 0 1.4rem 3rem rgba(0, 0, 0, 0.42); --g-ease: cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+
+/* ---------- a full page: Apple TV opens each one over the whole screen, title on top ---------- */
+html.extras .settings:not(#settings) { background: linear-gradient(rgba(10, 6, 16, 0.48), rgba(10, 6, 16, 0.62)), var(--glass-img, linear-gradient(135deg, #2c2660, #7a4a78 55%, #6b4030)) center / cover no-repeat, #1c1424; }
+html.extras .settings:not(#settings) .settings-panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; max-width: none; max-height: none; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; transform-origin: 50% 50%; transform: scale(1.045); }
+html.extras .settings:not(#settings).on .settings-panel { transform: none; }
+html.extras .settings:not(#settings) .settings-panel > h2, html.extras .dl-head h2 { position: absolute; left: 0; right: 0; top: 4.5rem; margin: 0; text-align: center; font-size: 3.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.028em; }
+html.extras .settings:not(#settings) .settings-help { position: absolute; left: 4rem; right: 4rem; bottom: 2.25rem; margin: 0; text-align: center; font-size: 1.25rem; color: rgba(255, 255, 255, 0.45); }
+html.extras .settings:not(#settings) .settings-note { position: absolute; left: 4rem; right: 4rem; bottom: 5rem; margin: 0; min-height: 0; text-align: center; font-size: 1.4rem; color: var(--warn); }
+
+/* the rows every page shares */
+html.extras .settings:not(#settings) .srow { flex: none; min-height: 4.5rem; padding: 0 2rem; border-radius: 1.5rem; background: var(--g-fill); box-shadow: var(--g-edge); color: #fff; font-size: 1.875rem; font-weight: 500; transition: transform 260ms var(--g-ease), background-color 140ms, color 140ms; }
+html.extras .settings:not(#settings) .srow .sv { font-size: 1.75rem; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+html.extras .settings:not(#settings) .srow.focus { background: #fff; color: #111; font-weight: 650; transform: scale(1.04); box-shadow: var(--g-focus-shadow); }
+html.extras .settings:not(#settings) .srow.focus .sv { color: rgba(0, 0, 0, 0.5); }
+
+/* ---------- About: the mark on the left, plain facts on the right, as on Apple TV ---------- */
+html.extras #about .about-scroll { position: absolute; left: 0; right: 0; top: 4.5rem; bottom: 6rem; max-height: none; margin: 0; padding: 0; overflow: hidden; -webkit-mask-image: none; mask-image: none; }
+html.extras .abx-title { position: absolute; left: 0; right: 0; top: 0; margin: 0; text-align: center; font-size: 3.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.028em; }
+html.extras .abx-art { position: absolute; left: 9rem; width: 38rem; top: 13.75rem; text-align: center; }
+html.extras .abx-art .about-logo { width: 22rem; height: 22rem; filter: none; }
+html.extras .abx-word { display: block; width: 25rem; height: auto; margin: 3rem auto 0; }
+html.extras .abx-art p { margin: 1.25rem 0 0; font-size: 1.7rem; line-height: 1.5; color: rgba(255, 255, 255, 0.65); }
+html.extras .abx-list { position: absolute; left: 60rem; width: 52rem; top: 11.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+html.extras .abx-row { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.5rem; padding: 0 2rem; border-radius: 1.5rem; background: var(--g-fill); box-shadow: var(--g-edge); font-size: 1.875rem; font-weight: 500; color: #fff; }
+html.extras .abx-row span { font-size: 1.75rem; color: rgba(255, 255, 255, 0.55); white-space: nowrap; }
+html.extras .abx-row.about-ver, html.extras .abx-row.about-fine { width: auto; margin: 0; font-size: 1.875rem; color: #fff; transition: transform 260ms var(--g-ease), background-color 140ms, color 140ms; }
+html.extras .abx-row.about-ver.focus, html.extras .abx-row.about-fine.focus { background: #fff; color: #111; font-weight: 650; transform: scale(1.04); box-shadow: var(--g-focus-shadow); }
+html.extras .abx-row.focus span { color: rgba(0, 0, 0, 0.5); }
+html.extras .abx-row.about-fine::after { content: ""; width: 0.65rem; height: 0.65rem; border-top: 0.2rem solid currentColor; border-right: 0.2rem solid currentColor; opacity: 0.55; transform: rotate(45deg); }
+html.extras .abx-list .about-dev { margin: 0.75rem 0 0; text-align: center; font-size: 1.4rem; }
+/* the licence page */
+html.extras #about .lic-page { margin: 0 24rem; padding: 2.5rem 3rem; border-radius: 2rem; background: var(--g-fill); box-shadow: var(--g-edge); }
+html.extras #about .lic-page h3 { display: none; }
+html.extras #about .lic-page p.lic { font-size: 1.35rem; line-height: 2.1rem; color: rgba(255, 255, 255, 0.8); margin: 0; }
+html.extras #about .lic-scroll + .about-fine { position: absolute; left: 24rem; right: 24rem; bottom: 0; width: 20rem; margin: 0 auto; padding: 0.9rem 0; text-align: center; border-radius: 999px; background: #fff; color: #111; font-size: 1.6rem; font-weight: 650; box-shadow: var(--g-focus-shadow); }
+html.extras #about .lic-scroll { position: absolute; left: 0; right: 0; top: 7.5rem; bottom: 6rem; overflow-y: auto; scrollbar-width: none; scroll-behavior: smooth; }
+html.extras #about .lic-scroll::-webkit-scrollbar { display: none; }
+
+/* ---------- Debug: the list on the left, one wide glass card on the right ---------- */
+html.extras #debug .debug-cols { position: absolute; left: 9rem; right: 9rem; top: 12.75rem; bottom: 8.25rem; gap: 3rem; }
+html.extras #debug .debug-menu { width: 30rem; gap: 0.4rem; padding: 0.25rem 0.75rem; margin: -0.25rem -0.75rem; }
+html.extras #debug .debug-menu .srow { min-height: 3.85rem; font-size: 1.6rem; }
+html.extras #debug .debug-pane { padding: 2rem 2.5rem; border-radius: 2rem; background: var(--g-fill); box-shadow: var(--g-edge); font-size: 1.4rem; }
+html.extras #debug .dbg-t th { color: rgba(255, 255, 255, 0.55); padding: 0.4rem 2rem 0.4rem 0; }
+html.extras #debug .dbg-t td { padding: 0.4rem 0; }
+html.extras #debug .dbg-url { font-size: 2.25rem; }
+html.extras #debug .dbg-pre { font-size: 1.2rem; line-height: 1.7rem; }
+html.extras #debug .settings-note { bottom: 5rem; color: rgba(255, 255, 255, 0.75); }
+
+/* ---------- Dev log ---------- */
+html.extras .devlog .dl-head { display: block; margin: 0; }
+html.extras .dl-badge { position: absolute; left: 0; right: 0; top: 9.4rem; flex-direction: row; justify-content: center; gap: 1.25rem; align-items: baseline; }
+html.extras .dl-ver { font-size: 1.5rem; font-weight: 600; color: rgba(255, 255, 255, 0.75); }
+html.extras .dl-when { font-size: 1.35rem; color: rgba(255, 255, 255, 0.5); }
+html.extras .dl-filters { position: absolute; left: 50%; top: 12.9rem; transform: translateX(-50%); gap: 0.35rem; margin: 0; padding: 0.4rem; border-radius: 999px; background: rgba(0, 0, 0, 0.22); box-shadow: var(--g-edge); white-space: nowrap; }
+html.extras .dl-chip { padding: 0.55rem 1.7rem; border-radius: 999px; background: transparent; font-size: 1.45rem; transition: transform 240ms var(--g-ease), background-color 140ms, color 140ms; }
+html.extras .dl-chip.on { background: rgba(255, 255, 255, 0.2); color: #fff; }
+html.extras .dl-chip.focus { background: #fff; color: #111; }
+html.extras .devlog .dl-list { position: absolute; left: 22rem; right: 22rem; top: 18rem; bottom: 5.75rem; padding: 0 1.5rem 2rem; }
+html.extras .dl-day { position: static; background: none; padding: 1.1rem 0.5rem 0.6rem; font-size: 1.35rem; color: rgba(255, 255, 255, 0.6); }
+html.extras .dl-item { margin: 0 0 0.75rem; padding: 1.35rem 2rem 1.45rem; border-radius: 1.75rem; background: var(--g-fill); box-shadow: var(--g-edge); transition: transform 260ms var(--g-ease), background-color 140ms; }
+html.extras .dl-item.focus { background: #fff; transform: scale(1.02); box-shadow: var(--g-focus-shadow); }
+html.extras .dl-title { font-size: 1.85rem; }
+html.extras .dl-type { border-radius: 999px; }
+html.extras .dl-skel { border-radius: 1.75rem; background: var(--g-fill); }
+html.extras .dl-modal { background: rgba(8, 4, 14, 0.66); border-radius: 0; }
+html.extras .dl-card { width: 66rem; padding: 2.5rem 3rem 2rem; border-radius: 2.5rem; background: var(--panel-bg); box-shadow: var(--g-edge), 0 2.5rem 5rem rgba(0, 0, 0, 0.55); }
+html.extras .dl-mclose { background: var(--panel-bg); justify-content: center; }
+html.extras .dl-btn { padding: 0.8rem 5rem; border-radius: 999px; font-size: 1.65rem; }
+html.extras .dl-btn.focus { background: #fff; color: #111; box-shadow: var(--g-focus-shadow); }
+
+/* ---------- AirPods and Bluetooth audio ---------- */
+html.extras .airpods .ap-out, html.extras .airpods .settings-list, html.extras .airpods .ap-panel > .settings-note { position: absolute; left: 50%; width: 62rem; margin: 0 0 0 -31rem; }
+html.extras .airpods .ap-out { top: 12.25rem; justify-content: center; padding: 1.25rem 2rem; border-radius: 1.5rem; background: rgba(0, 0, 0, 0.2); box-shadow: var(--g-edge); font-size: 1.6rem; }
+html.extras .airpods .settings-list { top: 19rem; bottom: 11rem; gap: 0.6rem; padding: 0.5rem 1.25rem; margin-left: -32.25rem; overflow-y: auto; }
+html.extras .airpods .ap-panel > .settings-note { bottom: 7.5rem; }
+html.extras .airpods .settings-help { left: 20rem; right: 20rem; line-height: 1.8rem; }
+html.extras .ap-status { border-radius: 1.5rem; background: var(--g-fill); box-shadow: var(--g-edge); font-size: 1.55rem; line-height: 2.1rem; }
+html.extras .ap-steps li { font-size: 1.75rem; }
+html.extras .ap-btn { border-radius: 999px; padding: 0.9rem 3.5rem; font-size: 1.7rem; box-shadow: var(--g-edge); }
+html.extras .ap-btn.focus { box-shadow: var(--g-focus-shadow); }
+
+/* ---------- Ask Claude ---------- */
+html.extras #ask .ask-q { position: absolute; left: 50%; width: 62rem; margin-left: -31rem; top: 11.5rem; text-align: center; font-size: 1.7rem; }
+html.extras #ask .ask-a { position: absolute; left: 50%; width: 62rem; margin: 0 0 0 -31rem; top: 15rem; max-height: 24rem; padding: 2rem 2.5rem; border-radius: 2rem; background: var(--g-fill); box-shadow: var(--g-edge); }
+html.extras #ask .ask-a.focus { box-shadow: inset 0 0 0 0.2rem #fff, var(--g-focus-shadow); }
+html.extras #ask .ask-a:empty { display: none; }
+html.extras #ask .settings-list { position: absolute; left: 50%; width: 54.5rem; margin-left: -27.25rem; bottom: 9rem; max-height: 31rem; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.5rem 1.25rem; overflow-y: auto; }
+html.extras #ask .settings-help { left: 20rem; right: 20rem; }
+
+/* ---------- PIN: Apple TV's passcode screen ---------- */
+html.extras .pin { background: linear-gradient(rgba(10, 6, 16, 0.55), rgba(10, 6, 16, 0.68)), var(--glass-img, linear-gradient(135deg, #2c2660, #7a4a78 55%, #6b4030)) center / cover no-repeat, #1c1424; }
+html.extras .pin-panel { width: 80rem; padding: 0; background: none; box-shadow: none; border-radius: 0; transform-origin: 50% 50%; }
+html.extras .pin-panel h2 { margin-bottom: 4rem; font-size: 3.75rem; line-height: 1.2; letter-spacing: -0.028em; }
+html.extras .pin-boxes { gap: 1.75rem; }
+html.extras .pin-box { width: 6.5rem; height: 7.5rem; border-radius: 1.75rem; font-size: 3.5rem; background: var(--g-fill); box-shadow: var(--g-edge); transition: transform 240ms var(--g-ease), background-color 140ms, color 140ms; }
+html.extras .pin-box.focus { background: #fff; color: #111; transform: scale(1.12); box-shadow: var(--g-focus-shadow); }
+html.extras .pin-note { margin-top: 2.5rem; font-size: 1.6rem; }
+html.extras .pin-help { width: 52rem; margin: 5rem auto 0; font-size: 1.3rem; line-height: 2rem; color: rgba(255, 255, 255, 0.45); }
+
+/* ---------- message pop-up (an alert) and the Messages page ---------- */
+html.extras .msg-ov { background: rgba(8, 4, 14, 0.62); }
+html.extras .msg-panel { padding: 3rem 3.25rem 2.25rem; border-radius: 2.75rem; background: var(--panel-bg); box-shadow: var(--g-edge), 0 2.5rem 6rem rgba(0, 0, 0, 0.55); }
+html.extras #msg .msg-panel { width: 60rem; }
+html.extras #msg .msg-head { flex-direction: column; text-align: center; gap: 1.25rem; margin-bottom: 1.5rem; }
+html.extras #msg .msg-ico { width: 5.25rem; height: 5.25rem; }
+html.extras #msg .msg-ico.done, html.extras #msg .msg-ico { background: #30b760; }
+html.extras #msg .msg-ico.info { background: #0a84ff; }
+html.extras #msg .msg-ico.warn { background: #ff9f0a; }
+html.extras #msg .msg-ico.error { background: #ff453a; }
+html.extras #msg .msg-body { text-align: center; font-size: 1.7rem; line-height: 1.5; }
+html.extras #msg .msg-body ul { text-align: left; margin-top: 1.5rem; padding: 0.5rem 1.75rem 1.1rem; border-radius: 1.5rem; background: var(--g-fill); }
+html.extras #msg .msg-foot { justify-content: center; flex-wrap: wrap; margin-top: 2rem; }
+html.extras .msg-btn { min-width: 17rem; height: 4.25rem; border-radius: 999px; font-size: 1.75rem; box-shadow: var(--g-edge); transition: transform 240ms var(--g-ease), background-color 140ms, color 140ms; }
+html.extras .msg-btn.focus { transform: scale(1.06); box-shadow: var(--g-focus-shadow); }
+html.extras #msg .msg-more { width: 100%; margin: 0; text-align: center; }
+html.extras #msg .msg-hint { text-align: center; }
+html.extras #msglist { background: linear-gradient(rgba(10, 6, 16, 0.48), rgba(10, 6, 16, 0.62)), var(--glass-img, linear-gradient(135deg, #2c2660, #7a4a78 55%, #6b4030)) center / cover no-repeat, #1c1424; }
+html.extras #msglist .msg-panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: none; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+html.extras #msglist .msg-head { position: absolute; left: 0; right: 0; top: 4.5rem; margin: 0; justify-content: center; text-align: center; }
+html.extras #msglist .msg-ht h2 { font-size: 3.75rem; line-height: 1.2; letter-spacing: -0.028em; }
+html.extras #msglist .msg-when { margin-top: 0.5rem; font-size: 1.45rem; }
+html.extras #msglist .msg-list { position: absolute; left: 50%; width: 62rem; margin-left: -32.25rem; top: 13.5rem; bottom: 6rem; max-height: none; gap: 0.6rem; padding: 0.5rem 1.25rem; }
+html.extras #msglist .msg-row { flex: none; min-height: 4.75rem; padding: 0 2rem; border-radius: 1.5rem; background: var(--g-fill); box-shadow: var(--g-edge); font-size: 1.85rem; font-weight: 500; transition: transform 260ms var(--g-ease), background-color 140ms, color 140ms; }
+html.extras #msglist .msg-row .mw { font-size: 1.55rem; }
+html.extras #msglist .msg-row.focus { background: #fff; color: #111; font-weight: 650; transform: scale(1.035); box-shadow: var(--g-focus-shadow); }
+html.extras #msglist .msg-hint { position: absolute; left: 0; right: 0; bottom: 2.25rem; margin: 0; text-align: center; color: rgba(255, 255, 255, 0.45); }
+
+/* ---------- wallpapers: a glass sheet along the bottom, so the choice previews behind it ---------- */
+html.extras #wpick .wp-sheet { left: 2rem; right: 2rem; bottom: 2rem; border-radius: 3rem; background: linear-gradient(rgba(48, 36, 58, 0.9), rgba(30, 22, 38, 0.95)); box-shadow: var(--g-edge), 0 -1rem 4rem rgba(0, 0, 0, 0.35); }
+html.extras #wpick h2 { font-size: 2.6rem; font-weight: 700; letter-spacing: -0.025em; }
+html.extras #wpick .wp-chips { width: max-content; padding: 0.4rem; gap: 0.35rem; border-radius: 999px; background: rgba(0, 0, 0, 0.25); box-shadow: var(--g-edge); }
+html.extras #wpick .wp-chip { border-radius: 999px; background: transparent; transition: transform 240ms var(--g-ease), background-color 140ms, color 140ms; }
+html.extras #wpick .wp-chip.sel { background: rgba(255, 255, 255, 0.2); color: #fff; }
+html.extras #wpick .wp-chip.focus { background: #fff; color: #111; }
+html.extras #wpick .wp-card .im { border-radius: 1.35rem; }
+html.extras #wpick .wp-card.focus .im { box-shadow: 0 0 0 0.25rem #fff, var(--g-focus-shadow); }
+
+/* ---------- small things: the two pop-up menus, the toast, the note under the buttons ---------- */
+html.extras .sleep-menu.on, html.extras .sleep-menu, html.extras .people-pop { border-radius: 2rem; }
+html.extras .people-pop { padding: 0.75rem; background: var(--panel-bg); box-shadow: var(--g-edge), 0 1.5rem 3.75rem rgba(0, 0, 0, 0.45); }
+html.extras .prow { border-radius: 1.35rem; }
+html.extras .sleep-menu { padding: 0.6rem; gap: 0.35rem; background: var(--panel-bg); box-shadow: var(--g-edge), 0 1.5rem 3.75rem rgba(0, 0, 0, 0.45); }
+html.extras .sleep-menu .opt { border-radius: 999px; }
+html.extras .sleep-menu .opt.focus { background: #fff; color: #111; box-shadow: var(--g-focus-shadow); }
+html.extras.theme-night .hint { border-radius: 999px; padding: 0.75rem 2rem; background: var(--panel-bg); box-shadow: var(--g-edge), 0 1rem 2.5rem rgba(0, 0, 0, 0.35); }
+html.extras .quick-note:not(:empty) { display: inline-block; padding: 0.4rem 1.25rem; border-radius: 999px; background: var(--panel-bg); box-shadow: var(--g-edge); font-size: 1.35rem; }
+
+/* ---------- developer overlays ---------- */
+html.extras .devbadge { top: 1.5rem; left: 1.5rem; padding: 0.35rem 1.1rem; border-radius: 999px; background: rgba(44, 34, 52, 0.9); color: #ffd08a; box-shadow: var(--g-edge); font-size: 1.15rem; }
+html.extras .fpsbox { top: auto; bottom: 1.25rem; right: 1.5rem; padding: 0.4rem 1.1rem; border-radius: 999px; background: rgba(44, 34, 52, 0.92); box-shadow: var(--g-edge); }
+
+@media (prefers-reduced-motion: reduce) {
+  html.extras .settings:not(#settings) .settings-panel { transform: none !important; }
+  html.extras .srow, html.extras .dl-item, html.extras .msg-row, html.extras .pin-box { transition-property: background-color, color, opacity !important; }
+}

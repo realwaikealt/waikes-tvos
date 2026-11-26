@@ -20,7 +20,7 @@ export function ConnectionHelp({ compact }) {
           <p><b>On iPhone, a Home Screen app needs permission to reach devices on your Wi-Fi.</b></p>
           <ol>
             <li>Open <b>Settings</b> › <b>Privacy &amp; Security</b> › <b>Local Network</b>.</li>
-            <li>Turn on the switch for <b>Asher’s tvOS</b> (or <b>Safari</b>).</li>
+            <li>Turn on the switch for <b>asherOS</b> (or <b>Safari</b>).</li>
             <li>Come back here and tap <b>Try again</b>.</li>
           </ol>
           <p>No switch listed? Delete the icon, open this address in Safari, tap Share › Add to Home Screen, and turn <b>Open as Web App</b> off.</p>

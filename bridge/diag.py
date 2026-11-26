@@ -182,7 +182,8 @@ def routes(r, S):
                 "td{padding:4px 0}button{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:24px;padding:0 22px;min-height:48px;background:#fff;color:#111;"
                 "transition:transform .32s cubic-bezier(.34,1.4,.64,1)}button:active{transform:scale(.94);transition-duration:.07s}"
                 "pre{white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--panel);border-radius:20px;padding:16px;margin-top:16px;box-shadow:inset 0 0 0 1px var(--rim)}"
-                "</style><div class=brand>Asher’s tvOS</div><h1>Diagnostics from the TV</h1>" + body_html)
+                "</style><link rel=stylesheet href=/os.css><div class=brand><img class=mark src=/icons/icon-192.png alt=''><img class=word src=/icons/wordmark.png alt=asherOS></div>"
+                "<h1>Diagnostics from the TV</h1>" + body_html)
         return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-store"})
 
     r.add_get("/api/diag/ping", h_ping)

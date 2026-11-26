@@ -46,7 +46,7 @@ export function FeaturesBlock({ features }) {
   return (
     <section className="more-block group feat-block">
       <h3>Features</h3>
-      <p className="more-note">Turn parts of Asher’s tvOS on or off. Nothing is deleted.</p>
+      <p className="more-note">Turn parts of asherOS on or off. Nothing is deleted.</p>
       {list.map((f) => (
         <button key={f.id} className="feat-row" role="switch" aria-checked={f.on} onClick={() => flip(f)}>
           <span className="feat-text"><b>{f.label}</b><small>{f.note}</small></span>

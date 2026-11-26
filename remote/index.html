@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
-  <title>Asher’s tvOS</title>
-  <meta name="description" content="Asher’s tvOS: the phone remote for your TV, by Asher.">
+  <title>asherOS</title>
+  <meta name="description" content="asherOS: the phone remote for your TV, by Asher.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Asher’s tvOS">
+  <meta name="apple-mobile-web-app-title" content="asherOS">
   <meta name="format-detection" content="telephone=no">
   <!-- Paint black before anything else loads, so the app can never show a white page while it
        starts, while the computer is slow to answer, or if a file fails to load. -->
@@ -21,15 +21,17 @@
     #root { height: 100%; }
     .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
       padding: 24px; text-align: center; font: 600 17px/1.35 -apple-system, system-ui, 'Helvetica Neue', sans-serif;
-      background: radial-gradient(120% 80% at 50% 0%, #1d1d24, #000 70%); -webkit-user-select: none; user-select: none; }
-    .boot p { margin: 0; max-width: 280px; }
+      background: #000; -webkit-user-select: none; user-select: none; }
+    .boot p { margin: 0; max-width: 280px; color: rgba(255,255,255,.72); font-weight: 500; font-size: 15px; }
+    .boot .boot-word { width: 220px; height: auto; margin-bottom: 8px; animation: boot-in .7s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes boot-in { from { opacity: 0; transform: scale(1.06); } }
     .boot small { display: block; margin-top: 6px; font-weight: 400; font-size: 15px; color: rgba(255,255,255,.7); }
     .boot-spin { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.25); border-top-color: #fff; animation: boot-spin .9s linear infinite; }
     .boot button { display: none; min-height: 50px; padding: 0 26px; border: 0; border-radius: 25px; background: #fff; color: #0b0b0d; font: inherit; }
     .boot.stuck button { display: block; }
     .boot.stuck .boot-spin { display: none; }
     @keyframes boot-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .boot-spin { animation-duration: 3s; } }
+    @media (prefers-reduced-motion: reduce) { .boot-spin { animation-duration: 3s; } .boot .boot-word { animation: none; } }
   </style>
   <script>
     // Runs before the app. Three jobs: mark the platform, keep taps clear of the camera, and make
@@ -139,6 +141,7 @@
 </head>
 <body>
   <div id="root"><div class="boot" id="boot" role="status" aria-live="polite">
+    <img class="boot-word" src="/icons/wordmark.png" width="220" height="52" alt="asherOS">
     <div class="boot-spin" aria-hidden="true"></div>
     <p id="boot-msg">Connecting to the TV…</p>
     <button id="boot-retry" type="button">Try again</button>

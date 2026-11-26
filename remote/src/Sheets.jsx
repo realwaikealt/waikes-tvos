@@ -440,16 +440,10 @@ function AboutBlock() {
     <section className="more-block group about-block">
       <h3><Ic.Info size={16} /> About</h3>
       <div className="about-head">
-        <svg className="about-logo" viewBox="0 0 120 120" aria-hidden="true">
-          <defs><linearGradient id="alg-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff9a5a" /><stop offset=".55" stopColor="#d8467f" /><stop offset="1" stopColor="#4a2f8a" /></linearGradient></defs>
-          <rect width="120" height="120" rx="28" fill="url(#alg-r)" />
-          <rect x="21" y="27" width="78" height="52" rx="10" fill="none" stroke="#fff" strokeWidth="5" />
-          <path d="M46 70 L60 41 L74 70 M51.5 60 H68.5" fill="none" stroke="#fff" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M44 93 H76" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-        </svg>
+        <img className="about-logo" src="/icons/icon-192.png" alt="" />
         <div>
-          <strong>Asher’s tvOS</strong>
-          <span>Version 1.0 · October 2026</span>
+          <img className="about-word" src="/icons/wordmark.png" alt="asherOS" />
+          <span>Version 1.0 · November 2026</span>
         </div>
       </div>
       <p className="more-note">Designed and developed by Asher.</p>
@@ -462,7 +456,7 @@ function AboutBlock() {
           <p><b>Show data and posters.</b> JustWatch.</p>
           <p><b>Backgrounds.</b> The five scenes were generated for couch-tv with an AI image model and are free to use.</p>
           <p><b>App logos.</b> The streaming app logos belong to their owners.</p>
-          <p className="about-lic">MIT License. Copyright (c) 2026 Seagey. Copyright (c) 2026 Asher Butler (changes and additions in Asher’s tvOS). Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: the above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+          <p className="about-lic">MIT License. Copyright (c) 2026 Seagey. Copyright (c) 2026 Asher Butler (changes and additions in asherOS). Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: the above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
         </div>
       )}
     </section>

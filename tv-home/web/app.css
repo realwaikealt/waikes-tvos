@@ -330,6 +330,22 @@ html.extras.theme-night .app { transition: transform 260ms cubic-bezier(0.2, 0.9
 html.extras.theme-night .app.focus { transform: scale(1.3) translateY(-0.875rem); }
 html.extras.theme-night .app.near-l { transform: translate(-0.75rem, -0.3rem) scale(1.1); }
 html.extras.theme-night .app.near-r { transform: translate(0.75rem, -0.3rem) scale(1.1); }
+
+/* ---- the Mac dock: dockWave() in app.js sets each app's transform; here is how it moves and looks ---- */
+html.extras.dock-mac.theme-night .grid { isolation: isolate; position: relative; background: none; box-shadow: none; }
+html.extras.dock-mac.theme-night .app { transform-origin: 50% 100%; transition: transform 300ms cubic-bezier(0.22, 0.9, 0.24, 1); }
+html.extras.dock-mac.theme-night .app.focus .face { box-shadow: 0 0.9rem 2rem rgba(0, 0, 0, 0.5), inset 0 0.0625rem 0 rgba(255, 255, 255, 0.3); }
+html.extras.dock-mac.theme-night .app.focus .face::after { opacity: 0; }
+html.extras.dock-mac.theme-night .app:not(.focus) .face img { filter: none; }
+/* the name sits above the icon in its own little bubble, as on a Mac */
+html.extras.dock-mac.theme-night .app .label { left: 50%; right: auto; top: auto; bottom: calc(100% + 0.7rem); width: max-content; max-width: 22rem; padding: 0.3rem 0.95rem; border-radius: 0.8rem; background: rgba(36, 30, 42, 0.92); box-shadow: inset 0 0 0 0.0625rem rgba(255, 255, 255, 0.2), 0 0.6rem 1.4rem rgba(0, 0, 0, 0.4); color: #fff; text-shadow: none; overflow: visible; transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--unzoom, 1)); transition: opacity 160ms var(--ease); }
+html.extras.dock-mac.theme-night .app .label::after { content: ""; position: absolute; left: 50%; bottom: -0.32rem; width: 0.65rem; height: 0.65rem; margin-left: -0.325rem; background: rgba(36, 30, 42, 0.92); transform: rotate(45deg); }
+html.extras.dock-mac.theme-night .hint { bottom: calc(100% + 8rem); }
+/* only the icons and the glass move: a shadow that fades would be painted again on every frame (measured on the TV) */
+html.extras.dock-mac.theme-night .app .face, html.extras.dock-mac.theme-night .app.focus .face, html.extras.dock-mac.theme-night .app .face::after, html.extras.dock-mac.theme-night .app .label { transition: none; }
+html.extras.dock-mac.theme-night .app .face.bounce { animation: dock-bounce 760ms ease-out; }
+@keyframes dock-bounce { 0% { transform: translateY(0); } 22% { transform: translateY(-1.7rem); animation-timing-function: ease-in; } 44% { transform: translateY(0); } 62% { transform: translateY(-0.7rem); animation-timing-function: ease-in; } 80%, 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { html.extras.dock-mac.theme-night .app { transition: none; } }
 .theme-night .app .face.word { font-size: var(--fs-caption); padding: 0 0.5rem; background: #2a2a30; }
 .theme-night .app .label { top: calc(100% + 0.75rem); }
 /* More apps: the dock grows into a full list and the cards step aside */

@@ -1206,7 +1206,7 @@
     var go = function () {
       dbgFlash = "Sending\u2026"; renderDebug();
       var st = storageInfo();
-      var report = { created: new Date().toISOString(), app: ABOUT.name + " " + ABOUT.version,
+      var report = { created: new Date().toISOString(), app: brand() + " " + ABOUT.version,
         page: Object.assign(pageInfo(), { fps: { now: fpsM.now, avg: fpsAvg(), long: fpsM.long, worst: Math.round(fpsM.worst) } }),
         system: diagR.system, results: diagR.items, timing: { ping_ms: diagR.ping, api: DBG.api.slice(-40) },
         console: DBG.logs.slice(-100), errors: DBG.errs.slice(-50), storage: { total: st.total, keys: st.keys.slice(0, 30) },
@@ -1391,8 +1391,9 @@
     } else rows.push({ k: "!pinset", label: "Lock Settings with a PIN", action: "Set up" });
     if (HOMEBTN && HOMEBTN.available && HOMEBTN.mode) {
       rows.push({ k: "!homebtn", label: homeAsk ? "Press OK again to switch the Home button" :
+        featOn("extras") ? "Home button: " + (HOMEBTN.mode === "ours" ? "asherOS" : "Google TV") :
         "Home button opens: " + (HOMEBTN.mode === "ours" ? "this home (Google TV home is switched off)" : "Google TV home"),
-        action: homeAsk ? "Confirm" : (HOMEBTN.mode === "ours" ? "Use Google TV home" : "Use this home") });
+        action: homeAsk ? "Confirm" : (HOMEBTN.mode === "ours" ? (featOn("extras") ? "Use Google TV" : "Use Google TV home") : "Use this home") });
     }
     rows.push({ k: "!rhome", label: "Restart this home screen", action: "Restart" });
     rows.push({ k: "!reboot", label: rebootAsk ? "Press OK again to reboot the TV" : "Reboot the TV (fixes most glitches)", action: rebootAsk ? "Confirm" : "Reboot" });
@@ -1406,7 +1407,7 @@
     if (TV && TV.btStatus && window.TVOS_AP && TV.btStatus() !== "{}") rows.push({ k: "!airpods", label: "AirPods & Bluetooth audio", action: window.TVOS_AP.label() });
     rows.push({ k: "!devlog", label: "Dev log (what changed and when)", action: "Open" });
     rows.push({ k: "!messages", label: "Messages", action: (window.TVOS_MSG && window.TVOS_MSG.unread() ? window.TVOS_MSG.unread() + " new" : "Open") });
-    rows.push({ k: "!about", label: "About Asher’s tvOS", action: "Open" });
+    rows.push({ k: "!about", label: "About " + brand(), action: "Open" });
     if (DEV) {
       rows.push({ k: "!debug", label: "Debug page", action: "Open" });
       rows.push({ k: "!startreplay", label: "Replay startup animation (full)", action: "Replay" });
@@ -1514,6 +1515,9 @@
     "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \u201cSoftware\u201d), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\n" +
     "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\n" +
     "THE SOFTWARE IS PROVIDED \u201cAS IS\u201d, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.";
+  // This TV's name: asherOS with the new look ("New extras"); other TVs keep the old name.
+  function brand() { return featOn("extras") ? "asherOS" : ABOUT.name; }
+  function branded(t) { return featOn("extras") ? t.split(ABOUT.name).join("asherOS") : t; }
   var ABOUT_LOGO = '<img class="about-logo" src="logo.png" alt="" width="384" height="384">';
   // The licence page, behind the small "Open-source licences" line at the bottom of About.
   var LIC_NOTES = "Asher\u2019s tvOS includes open-source software and content:\n\n" +
@@ -1521,7 +1525,19 @@
     "\u2022 Show data and posters from JustWatch\n" +
     "\u2022 App logos belong to their owners\n\n";
   var aboutLic = false, aboutOn = "ver";   // which page, and which line has the focus (the version line or the fine print)
+  function aboutRow(label, value, extra) { return '<div class="abx-row' + (extra || "") + '">' + label + "<span>" + value + "</span></div>"; }
+  function aboutAppleHtml() {   // Apple TV's About: the mark on the left, the facts on the right
+    return '<h2 class="abx-title">About</h2><div class="abx-art"><img class="about-logo" src="logo-os.png" alt="" width="384" height="384"><img class="abx-word" src="wordmark.png" alt="asherOS">' +
+      "<p>A calm, fast home screen and phone remote for your TV.</p></div>" + '<div class="abx-list">' +
+      aboutRow("Name", "asherOS") +
+      '<div class="abx-row about-ver' + (aboutOn === "ver" ? " focus" : "") + '" id="about-ver">Version<span>' + ABOUT.version + " \u00b7 November 2026</span></div>" +
+      aboutRow("Designed and developed by", "Asher") +
+      aboutRow("Home screen built on", "couch-tv by Seagey") +
+      '<div class="abx-row about-fine' + (aboutOn === "lic" ? " focus" : "") + '" id="about-fine">Open-source licences</div>' +
+      '<div class="about-dev" id="about-dev"></div></div>';
+  }
   function aboutHtml() {
+    if (featOn("extras")) return aboutAppleHtml();
     return '<div class="about-hero">' + ABOUT_LOGO + "<h2>" + esc(ABOUT.name) + "</h2>" +
       '<div class="about-tag">A calm, fast home screen and phone remote for your TV.</div>' +
       '<div class="about-ver' + (aboutOn === "ver" ? " focus" : "") + '" id="about-ver">Version ' + ABOUT.version + " \u00b7 " + ABOUT.build + "</div>" +
@@ -1530,14 +1546,16 @@
       '<div class="about-fine' + (aboutOn === "lic" ? " focus" : "") + '" id="about-fine">Open-source licences</div>';
   }
   function aboutLicHtml() {
-    return '<div class="about-sec lic-page"><h3>Open-source licences</h3><p class="lic">' + esc(LIC_NOTES + MIT_TEXT) + "</p></div>" +
-      '<div class="about-fine focus" id="about-fine">Back to About</div>';
+    var page = '<div class="about-sec lic-page"><h3>Open-source licences</h3><p class="lic">' + esc(branded(LIC_NOTES + MIT_TEXT)) + "</p></div>";
+    if (featOn("extras")) page = '<h2 class="abx-title">Open-source licences</h2><div class="lic-scroll" id="lic-scroll">' + page + "</div>";
+    return page + '<div class="about-fine focus" id="about-fine">Back to About</div>';
   }
   function aboutPaint() { $("about-body").innerHTML = aboutLic ? aboutLicHtml() : aboutHtml(); }
   function openAbout() {
     aboutLic = false; aboutOn = "ver"; devTaps = 0; devFirst = 0;
     aboutPaint();
     $("about-body").scrollTop = 0;
+    $("about").setAttribute("aria-label", "About " + brand());
     zone = "about";
     enter($("about"));
     $("settings").classList.add("behind");
@@ -1549,7 +1567,7 @@
     paintFocus();
   }
   function aboutMove(dy) {
-    var b = $("about-body");
+    var b = $("lic-scroll") || $("about-body");
     if (aboutLic) { b.scrollTop = Math.max(0, Math.min(b.scrollHeight, b.scrollTop + dy * 180)); return; }
     var want = dy > 0 ? "lic" : "ver";
     if (want === aboutOn) return;
@@ -2220,6 +2238,7 @@
   function sizeDock(cols) {
     var wide = dockWide(), g = $("grid"), w = wide ? Math.min(11, Math.floor((112 - 1.25 * (cols - 1)) / cols * 10) / 10) : 7;
     document.documentElement.classList.toggle("dock-wide", wide);
+    document.documentElement.classList.toggle("dock-mac", !expanded && featOn("extras"));
     g.style.gridTemplateColumns = "repeat(" + cols + ", " + w + "rem)";
     g.style.setProperty("--dw", w + "rem");
     g.style.setProperty("--dh", (Math.round(w * 6.1) / 10) + "rem");
@@ -2278,6 +2297,33 @@
     if (window.TVOS_GLASS) TVOS_GLASS.align();
   }
 
+  // ---------------- the Mac dock motion ("New extras") ----------------
+  // The remote's focus is the pointer: that app grows most, its neighbours less, everything else slides aside so
+  // nothing overlaps, and the glass panel stretches by the same amount. Only transforms move the apps.
+  var DOCK_SQ = [1.5, 1.22, 1.07], DOCK_WD = [1.24, 1.1, 1.03];
+  function dockWave(at) {   // at = the focused place in the dock, or -1 when the dock isn't focused
+    var grid = $("grid");
+    if (!document.documentElement.classList.contains("dock-mac") || !gridEls.length) { grid.style.removeProperty("--sx"); return; }
+    var table = dockWide() ? DOCK_WD : DOCK_SQ, w = gridEls[0].offsetWidth || 112;
+    var scale = gridEls.map(function (el, i) { return at < 0 ? 1 : table[Math.abs(i - at)] || 1; });
+    var extra = scale.map(function (k) { return (k - 1) * w; });
+    var total = extra.reduce(function (a, b) { return a + b; }, 0), before = 0;
+    gridEls.forEach(function (el, i) {
+      var x = Math.round((before + extra[i] / 2 - total / 2) * 10) / 10;
+      before += extra[i];
+      var up = el.classList.contains("lifted") ? " translateY(-1.5rem)" : "";
+      el.style.transform = at < 0 && !up ? "" : "translateX(" + x + "px)" + up + " scale(" + scale[i] + ")";
+      el.style.setProperty("--unzoom", String(Math.round(1000 / scale[i]) / 1000));   // the name keeps its own size
+    });
+    // the glass stretches with a transform: the TV can move that without painting it again
+    grid.style.setProperty("--sx", String(Math.round((1 + total / (grid.offsetWidth || 1)) * 10000) / 10000));
+  }
+  function dockBounce(el) {   // the little hop a Mac app does as it opens
+    if (!el || REDUCED || !document.documentElement.classList.contains("dock-mac")) return;
+    var face = el.querySelector(".face");
+    if (face) pulse(face, "bounce");
+  }
+
   // ---------------- focus ----------------
   function clearFocus() {
     shelfEls.concat(gridEls, quickEls).forEach(function (el) { if (el) el.classList.remove("focus", "near-l", "near-r"); });
@@ -2302,6 +2348,10 @@
   function paintFocus() {
     clearFocus();
     renderHint();
+    paintZone();
+    dockWave(zone === "grid" && gridEls[g] ? g : -1);
+  }
+  function paintZone() {
     if (zone === "about" || zone === "devlog") return;
     if (zone === "debug") { renderDebug(); return; }
     if (zone === "settings") { renderSettings(); return; }
@@ -2511,6 +2561,7 @@
         .then(function () { el.classList.remove("busy"); });
       return;
     }
+    if (zone === "grid") dockBounce(gridEls[g]);
     if (a.kind === "web") { openWebApp(a); return; }
     opened(a.package);
     arrUsed(a.package);

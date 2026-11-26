@@ -1,0 +1,38 @@
+/* asherOS: the one look for the computer's plain pages (Dev log, TV Health, Diagnostics, Install help).
+   Linked after each page's own style, so it only has to set the shared parts: ground, glass, type, buttons. */
+:root {
+  color-scheme: dark;
+  --ground: #08060b; --panel: rgba(255, 255, 255, 0.085); --ink: #f5f5f7; --ink2: rgba(235, 235, 245, 0.66); --ink3: rgba(235, 235, 245, 0.46);
+  --rim: rgba(255, 255, 255, 0.11); --ok: #30d158; --bad: #ff453a;
+  --bg: #08060b; --card: rgba(255, 255, 255, 0.085); --line: rgba(255, 255, 255, 0.11);
+  --good: #30d158; --warn: #ff9f0a; --none: #8e8e93; --accent: #0a84ff;
+  --font: -apple-system, 'SF Pro Text', system-ui, 'Segoe UI', sans-serif;
+  --font-d: -apple-system, 'SF Pro Display', system-ui, 'Segoe UI', sans-serif;
+}
+html { background: var(--ground); }
+body { background: transparent; color: var(--ink); font-family: var(--font); }
+/* the same soft colours as the mark, far behind everything; still, so it costs nothing */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(90% 55% at 8% -8%, rgba(10, 132, 255, 0.2), transparent 70%),
+    radial-gradient(80% 50% at 98% 4%, rgba(191, 90, 242, 0.22), transparent 70%),
+    radial-gradient(100% 55% at 62% 110%, rgba(255, 55, 95, 0.13), transparent 70%),
+    var(--ground);
+}
+.brand { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; }
+.brand img.mark { width: 38px; height: 38px; display: block; }
+.brand img.word { width: 104px; height: auto; display: block; }
+h1 { font-family: var(--font-d); font-size: 34px; letter-spacing: -0.022em; }
+.card, .item, pre {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.065));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 10px 30px rgba(0, 0, 0, 0.28);
+  border-radius: 22px;
+}
+.err { background: var(--card); border-radius: 22px; }
+.chips { background: transparent !important; position: static !important; }
+.chip { background: rgba(255, 255, 255, 0.1); }
+.chip[aria-pressed=true] { background: #fff; color: #111; }
+.sk { background: rgba(255, 255, 255, 0.07); }
+button.btn, .brand ~ button, button#r { background: #fff; color: #111; border: 0; border-radius: 999px; min-height: 48px; padding: 0 24px; font-weight: 600; }
+a { color: #6cb6ff; }

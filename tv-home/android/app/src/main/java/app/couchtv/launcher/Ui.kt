@@ -16,10 +16,10 @@ import android.view.animation.PathInterpolator
 object Ui {
     // colour
     val GROUND = Color.parseColor("#120D13")
-    val PANEL = Color.parseColor("#221820")          // Night glass panel (Settings, About, PIN)
+    val PANEL = Color.parseColor("#2C2433")          // Night glass panel (Settings, About, PIN)
     val TILE = Color.parseColor("#1C1C21")           // a quiet tile on the ground
     val CHIP = 0x1AFFFFFF                            // rgba(255,255,255,.10): resting row / key
-    val RING = 0x1AFFFFFF                            // the 1px inner rim on panels
+    val RING = 0x29FFFFFF                            // the 1px inner rim on panels
     const val TEXT = 0xFFF5F5F7.toInt()
     const val TEXT_2 = 0xA3F5F5F7.toInt()            // 64% on the plum
     const val TEXT_3 = 0x6BF5F5F7                    // 42%
