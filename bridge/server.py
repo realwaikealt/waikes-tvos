@@ -1301,12 +1301,27 @@ WMO = {0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog"
        51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 56: "Drizzle", 57: "Drizzle",
        61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Rain", 67: "Rain",
        80: "Showers", 81: "Showers", 82: "Heavy showers", 95: "Storms", 96: "Storms", 99: "Storms"}
-weather_cache = {"at": 0.0, "data": None}
+weather_cache = {"at": 0.0, "data": None, "tried": 0.0, "task": None}
+WEATHER_RETRY = 120    # after a failed try
+WEATHER_WAIT = 1.2     # the longest the home screen ever waits for weather it has never had
 
 
 async def get_weather():
+    """The last reading, refreshed behind the scenes: a slow or dead weather service never holds up the home screen."""
     if weather_cache["data"] and time.time() - weather_cache["at"] < WEATHER_EVERY:
         return weather_cache["data"]
+    task = weather_cache["task"]
+    if task is None or task.done():
+        if time.time() - weather_cache["tried"] < WEATHER_RETRY:
+            return weather_cache["data"]
+        weather_cache["tried"] = time.time()
+        task = weather_cache["task"] = asyncio.ensure_future(_read_weather())
+    if not weather_cache["data"]:
+        await asyncio.wait([task], timeout=WEATHER_WAIT)
+    return weather_cache["data"]
+
+
+async def _read_weather():
     import aiohttp
     url = ("https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
            "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
@@ -1325,8 +1340,7 @@ async def get_weather():
         }
         weather_cache["at"] = time.time()
     except Exception as e:  # keep the last good reading; the home shows the date alone without one
-        log.warning("weather: %s", e)
-    return weather_cache["data"]
+        log.warning("weather: %s", e or type(e).__name__)
 
 
 async def h_weather(request):
