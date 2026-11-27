@@ -1626,6 +1626,8 @@
     flash: function (m) { setFlash = m || ""; if (zone === "settings") renderSettings(); },
     settings: function () { if (zone === "settings") renderSettings(); },
     isOk: isOk, isBack: isBack, arrowOf: arrowOf,
+    // true while plain Home has the remote (not More apps, not a menu or a page): only then may the idle screen start
+    homeIdle: function () { return !expanded && (zone === "grid" || zone === "quick" || zone === "shelf"); },
     featOn: featOn, gearIcon: ICONS.gear, unit: tempUnit, wxIcon: wxIcon, openSettings: function () { openSettings(); },
     renderQuick: function () {
       if (!quickReady) return;

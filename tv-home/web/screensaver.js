@@ -3,6 +3,9 @@
    behind it; the dock, the shelf and the buttons fade away. Starts after Settings > Screensaver minutes with no key press,
    or on demand (Settings > Start the screensaver now, or the phone). Any key closes it, and that key does nothing else.
    The clock drifts a little every minute so nothing stays in one spot. Only opacity/transform animate. Needs window.TVOS_HOME.
+   With "New extras" there is also an idle screen that comes first, after one minute: the clock glides a little lower,
+   the dock folds into a thin pill and the top buttons fade (the music island stays). From there the Classic saver is a
+   continuation: the same clock keeps gliding into the saver's place. The first press only wakes, and it all glides back.
    With the "New extras" feature there are more styles: StandBy (large rounded numbers), Analog (a clock beside the
    month) and Gallery (CC0 paintings from the Cleveland Museum of Art, fetched through the bridge). Without the
    computer, Gallery falls back to Classic. */
@@ -11,6 +14,7 @@
   var H = null, el = null, on = false, last = Date.now(), tickT = null, driftT = null, idleT = null, drift = 0;
   var root = document.documentElement;
   var style = "classic", art = [], artAt = 0, artT = null, artSide = 0, artRun = 0, thumbArt = null, thumbAsked = false;
+  var calm = false, CALM_AFTER = 60000, eaten = null, calmEatClick = 0, CALM_DROP = 110;
   var STYLES = [["classic", "Classic"], ["standby", "StandBy"], ["analog", "Analog"], ["gallery", "Gallery"]];
   var OLD = { digital: "standby", stack: "standby", art: "gallery" };   // names saved by the first version
 
@@ -50,7 +54,34 @@
     "#ss .ga-clock span{display:block;font-size:1.9rem;font-weight:600}#ss .ga-clock b{display:block;font-size:9.4rem;line-height:1.08;font-weight:600;letter-spacing:-.04em}" +
     "#ss .ga-cap{position:absolute;left:6.25rem;bottom:4.75rem;max-width:70%;color:#fff;text-shadow:0 .125rem 1rem rgba(0,0,0,.6)}" +
     "#ss .ga-cap b{display:block;font-size:2.6rem;font-weight:700;letter-spacing:-.02em}#ss .ga-cap span{display:block;margin-top:.5rem;font-size:1.75rem;color:rgba(255,255,255,.8)}" +
-    "html.saver .top,html.saver .shelf,html.saver .apps,html.saver .hint,html.saver .gclock,html.saver .date{opacity:0!important;transition:opacity 700ms ease-out}";
+    "html.saver .top,html.saver .shelf,html.saver .apps,html.saver .hint,html.saver .gclock,html.saver .date{opacity:0!important;transition:opacity 700ms ease-out}" +
+    // ---- the idle screen ("New extras" only). Everything is a transition, so waking is the same movement backwards,
+    // and it can turn round half way. Only transform and opacity move.
+    "html.extras .scene .gclock{transform-origin:var(--clk-origin,50% 50%);transition:transform 1100ms cubic-bezier(.45,0,.15,1),opacity 900ms ease}" +
+    "html.extras.theme-night .date{transition:opacity 600ms ease-in-out,transform 1100ms cubic-bezier(.45,0,.15,1)}" +
+    "html.extras.calm .scene .gclock,html.extras.calm.theme-night .date{transform:translateY(6.875rem)}" +
+    "html.extras.saver.saver-classic .scene .gclock{transform:var(--clk-saver,none)}" +
+    "html.extras.saver .top,html.extras.saver .shelf,html.extras.saver .scene .gclock,html.extras.saver .date{transition:transform 1100ms cubic-bezier(.45,0,.15,1),opacity 800ms ease}" +
+    "html.extras .qbtns .qbtn{transition:opacity 600ms ease,transform 700ms cubic-bezier(.4,0,.2,1),background-color 200ms ease}" +
+    "html.extras.calm .qbtns .qbtn{opacity:0!important;transform:translateY(-1.125rem) scale(.85)!important}" +
+    "html.extras.theme-night .apps{transform-origin:50% 100%;transition:transform 1000ms cubic-bezier(.45,0,.15,1),opacity 700ms ease}" +
+    "html.extras.theme-night .apps .app,html.extras.theme-night .apps .hint{transition-property:transform,opacity;transition-duration:300ms,500ms}" +
+    "html.extras.calm.theme-night .apps{transform:translateX(-50%) translateY(1.625rem) scale(.34,.08);opacity:0}" +
+    "html.extras.calm.theme-night .apps .app,html.extras.calm.theme-night .apps .hint{opacity:0;transition-duration:300ms,350ms}" +
+    // Smoothness on a weak TV: what moves gets its own layer, and the clocks shed their faint soft shadow only while
+    // they are on the move (.glide), because re-blurring it every frame took the handover down to 13 frames a second.
+    "html.extras.theme-night .apps,html.extras .date,html.extras .qbtns .qbtn,html.extras #calmbar,html.extras #ss{will-change:transform,opacity}" +
+    "html.extras.glide .scene.on .gclock,html.extras.glide #ss.s-classic .ss-time{will-change:transform}" +
+    "html.extras.glide .scene .gclock,html.extras.glide #ss.s-classic .ss-time{filter:none}" +
+    "html.extras.glide .night .scene .gclock{filter:brightness(.72)}" +
+    "html.extras #ss{display:block;visibility:hidden}html.extras #ss.show{visibility:visible}" +
+    "#calmbar{position:fixed;left:50%;bottom:.75rem;z-index:12;width:20rem;height:.75rem;margin-left:-10rem;border-radius:.375rem;background:rgba(255,255,255,.82);" +
+    "box-shadow:0 .25rem 1rem rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:scaleX(2.6);transition:opacity 350ms ease,transform 900ms cubic-bezier(.45,0,.15,1)}" +
+    "html.extras.calm #calmbar{opacity:1;transform:scaleX(1);transition:opacity 500ms ease 450ms,transform 1100ms cubic-bezier(.45,0,.15,1)}" +
+    "html.extras.saver #calmbar{opacity:0;transform:scaleX(.4);transition:opacity 500ms ease,transform 900ms ease}" +
+    "html.extras #ss.s-classic .ss-time{transition:transform 1100ms cubic-bezier(.45,0,.15,1)}" +
+    "html.extras #ss.s-classic .ss-date{transition:opacity 800ms ease 300ms,transform 1100ms cubic-bezier(.45,0,.15,1);opacity:0;transform:translateY(-2.5rem)}" +
+    "html.extras #ss.s-classic.in .ss-date{opacity:1;transform:none}";
 
   function $(id) { return document.getElementById(id); }
   function featOn() { return !window.TVOS_FEAT || TVOS_FEAT.on("screensaver"); }
@@ -59,9 +90,15 @@
     return m == null ? 10 : +m;
   }
 
-  function build() {
-    if (el) return;
+  var styled = false;
+  function styles_() {   // needed by the idle screen too, which comes before the saver is ever built
+    if (styled) return;
+    styled = true;
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+  }
+  function build() {
+    styles_();
+    if (el) return;
     el = document.createElement("div"); el.id = "ss"; el.setAttribute("aria-hidden", "true");
     el.innerHTML = '<div class="ss-ga"><img class="ss-art" id="ss-a0" alt=""><img class="ss-art" id="ss-a1" alt=""><div class="ga-shade"></div>' +
       '<div class="ga-clock"><span id="ga-date"></span><b id="ga-time"></b></div><div class="ga-cap"><b id="ga-title"></b><span id="ga-by"></span></div></div>' +
@@ -175,9 +212,10 @@
     face.innerHTML = head.replace(/./g, function (c) { return c === ":" ? '<i class="c">:</i>' : "<i>" + c + "</i>"; }) + tail;
     if (d) $("ss-date").innerHTML = d.innerHTML;
   }
+  var DRIFT = [[0, 0], [-2.5, 1.5], [2.5, -1.5], [-1.5, -2]];   // in rem
   function moveClock() {   // a small random drift so the picture is never fixed in one place
     drift = (drift + 1) % 4;
-    var pos = [[0, 0], [-2.5, 1.5], [2.5, -1.5], [-1.5, -2]][drift], move = "translate(" + pos[0] + "rem," + pos[1] + "rem)";
+    var pos = DRIFT[drift], move = "translate(" + pos[0] + "rem," + pos[1] + "rem)";
     $("ss-in").style.transform = move + " translateY(-52%)";
     $("ss-sb").style.transform = move; $("ss-an").style.transform = move;
   }
@@ -212,15 +250,82 @@
       box(text(128, 104, "rgba(255,255,255,.62)", "Antonio,sans-serif", 300));
   }
 
+  // ---------------- the idle screen ----------------
+  function extras() { return !!(H && H.featOn && H.featOn("extras")); }
+  var OVERLAYS = "#boot, #welcome.on, .settings.on, #pin.on, #ccx.on, #lts.on, #np.on, #msg.on, #msglist.on, #wpick.on, #airpods.on, .sheet.on, .ask.on, .sleep-menu.on, .sleep-menu.open";
+  function homeFree() { return !!(H && H.homeIdle && H.homeIdle() && !document.querySelector(OVERLAYS)); }
+  function setCalm(want) {
+    if (want === calm) return;
+    calm = want;
+    if (want) { styles_(); void document.body.offsetWidth; }
+    gliding();
+    if (want && !$("calmbar")) { var bar = document.createElement("div"); bar.id = "calmbar"; document.body.appendChild(bar); void bar.offsetWidth; }
+    root.classList.toggle("calm", want);
+  }
+  var glideT = null;
+  function gliding() {   // marks the clocks as moving for as long as a glide takes
+    if (!extras()) return;
+    root.classList.add("glide");
+    clearTimeout(glideT);
+    glideT = setTimeout(function () { root.classList.remove("glide"); }, 1400);
+  }
+  function wake() { stop(); setCalm(false); last = Date.now(); }
+
+  // Where the two clocks are, so the Classic saver can pick Home's clock up where it is and carry it on.
+  function homeClock() {
+    var g = document.querySelector(".scene.on .gclock"), rim = g && g.querySelector(".rim");
+    if (!rim || !rim.firstChild) return null;
+    var cs = getComputedStyle(g), m = cs.transform, moved = 0;
+    if (m && m !== "none") moved = +(m.slice(m.indexOf("(") + 1, -1).split(",")[5]) || 0;
+    var rg = document.createRange(); rg.selectNodeContents(rim);
+    var t = rg.getBoundingClientRect(), box = g.getBoundingClientRect();
+    if (!t.width) return null;
+    var drop = CALM_DROP * window.innerHeight / 1080;
+    return { x: t.left + t.width / 2, y: t.top + t.height / 2 - moved, ox: t.left + t.width / 2 - box.left, oy: t.top + t.height / 2 - box.top,
+      size: parseFloat(cs.fontSize), moved: moved, drop: drop };
+  }
+  function saverClock() {   // the saver's digits as they come to rest
+    var face = $("ss-time"), cells = face ? face.getElementsByTagName("i") : [];
+    if (!cells.length) return null;
+    face.style.transition = "none"; face.style.transform = "none";
+    var a = cells[0].getBoundingClientRect(), b = cells[cells.length - 1].getBoundingClientRect(), box = face.getBoundingClientRect();
+    return { x: (a.left + b.right) / 2, y: a.top + a.height / 2, ox: (a.left + b.right) / 2 - box.left, oy: a.top + a.height / 2 - box.top, size: parseFloat(getComputedStyle(face).fontSize) };
+  }
+  function pose(dx, dy, k) { return "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + k.toFixed(4) + ")"; }
+  var link = null;   // the two clocks' places while the Classic saver is up
+  function glideIn() {
+    link = null;
+    var face = $("ss-time"), inner = $("ss-in");
+    drift = 0; inner.style.transition = "none"; inner.style.transform = "translateY(-52%)";
+    $("ss-sb").style.transform = $("ss-an").style.transform = "";
+    var h = homeClock(), s = h && saverClock();
+    if (!h || !s) { inner.style.transition = ""; if (face) { face.style.transition = ""; face.style.transform = ""; } return; }
+    root.style.setProperty("--clk-origin", h.ox.toFixed(1) + "px " + h.oy.toFixed(1) + "px");
+    root.style.setProperty("--clk-saver", pose(s.x - h.x, s.y - h.y, s.size / h.size));
+    face.style.transformOrigin = s.ox.toFixed(1) + "px " + s.oy.toFixed(1) + "px";
+    face.style.transform = pose(h.x - s.x, h.y + h.moved - s.y, h.size / s.size);
+    void face.offsetWidth;
+    inner.style.transition = ""; face.style.transition = "";
+    link = { h: h, s: s };
+  }
+  function glideAway() {
+    if (!link) return;
+    var rem = parseFloat(getComputedStyle(root).fontSize) || 16;   // the box may have drifted since the saver began
+    $("ss-time").style.transform = pose(link.h.x - link.s.x - DRIFT[drift][0] * rem, link.h.y - link.s.y - DRIFT[drift][1] * rem, link.h.size / link.s.size);
+  }
+
   function start(want) {
     if (on || !H || !featOn()) return;
     build();
     on = true;
     setStyle(typeof want === "string" ? OLD[want] || want : chosen());
     el.classList.add("show");
+    gliding();
+    if (extras() && style === "classic") { glideIn(); root.classList.add("saver-classic"); }
     root.classList.add("saver");
     void el.offsetWidth;
     el.classList.add("in");
+    if (link) $("ss-time").style.transform = "none";
     tickT = setInterval(fill, 1000);
     driftT = setInterval(moveClock, 60000);
   }
@@ -228,30 +333,53 @@
     if (!on) return;
     on = false;
     clearInterval(tickT); clearInterval(driftT); clearInterval(artT); artRun++;
+    gliding();
+    glideAway();   // the saver's clock rides back with Home's
     root.classList.remove("saver");
+    root.classList.remove("saver-classic");
     if (el) { el.classList.remove("in"); setTimeout(function () { if (!on && el) el.classList.remove("show"); }, 950); }
     last = Date.now();
   }
 
-  // any key closes it, and is not passed on
+  // The press that wakes the screen does only that: all of it (held repeats and the release too) goes no further.
   function key(e) {
-    if (on) {
+    var code = e.key || e.keyCode;
+    if (eaten !== null && code === eaten && (e.type !== "keydown" || e.repeat)) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (e.type === "keydown") stop();
+      if (e.type === "keyup") eaten = null;
       return;
     }
+    if (on || calm) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.type === "keydown") { eaten = code; wake(); }
+      return;
+    }
+    if (e.type === "keydown") eaten = null;
     last = Date.now();
   }
   ["keydown", "keyup", "keypress"].forEach(function (t) { window.addEventListener(t, key, true); });
+  // a pointer (air mouse, phone as a mouse) wakes it too, and the waking click opens nothing
+  ["pointerdown", "mousemove", "wheel", "touchstart", "click"].forEach(function (t) {
+    window.addEventListener(t, function (e) {
+      var asleep = on || calm;
+      if (asleep) { wake(); if (t === "pointerdown" || t === "touchstart") calmEatClick = Date.now(); }
+      else last = Date.now();
+      if (t === "click" && (asleep || Date.now() - calmEatClick < 600)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  });
 
   function busy() {   // never start over Settings, a message, a sheet or the picker
     return !!document.querySelector(".settings.on, #wpick.on, .msg.on, #msg.on, .sheet.on, .ask.on");
   }
   function idleCheck() {
-    if (on || document.hidden || !H || !featOn()) return;
+    if (on || document.hidden || !H) return;
+    // something opened by itself (a message, the music screen): the idle screen makes way for it
+    if (calm && !homeFree()) { setCalm(false); last = Date.now(); return; }
+    var idle = Date.now() - last;
+    if (!calm && extras() && idle >= CALM_AFTER && homeFree()) setCalm(true);
     var m = minutes();
-    if (!m || busy()) return;
-    if (Date.now() - last >= m * 60000) start();
+    if (!m || !featOn() || busy()) return;
+    if (idle >= m * 60000) start();
   }
 
   function wrapTv(n) {   // the TV's Home and Back (resume is left alone: bringing the launcher forward to start the saver also resumes the page) reach the page through window.tv, not as key presses
@@ -260,19 +388,19 @@
     ["back", "home"].forEach(function (k) {
       var o = T[k];
       if (typeof o !== "function") return;
-      T[k] = function () { if (on) { stop(); return; } last = Date.now(); return o.apply(this, arguments); };
+      T[k] = function () { if (on || calm) { wake(); return; } last = Date.now(); return o.apply(this, arguments); };
     });
   }
 
-  window.TVSS = { start: start, stop: stop, isOn: function () { return on; }, styles: STYLES, chosen: chosen, thumb: thumb };
+  window.TVSS = { start: start, stop: stop, isOn: function () { return on; }, isCalm: function () { return calm; }, calm: function () { if (extras() && homeFree()) setCalm(true); }, wake: wake, styles: STYLES, chosen: chosen, thumb: thumb };
 
   function init() {
     if (!window.TVOS_HOME) { setTimeout(init, 200); return; }
     H = window.TVOS_HOME;
     wrapTv(0);
     try { window.TVOS && TVOS.keep && TVOS.keep("tvhome.saver_on", featOn() ? "1" : "0"); } catch (e) {}   // the native idle watcher reads this
-    idleT = setInterval(idleCheck, 15000);
-    document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else last = Date.now(); });
+    idleT = setInterval(idleCheck, 1000);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) wake(); else last = Date.now(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
