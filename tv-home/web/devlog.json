@@ -911,6 +911,45 @@
     "Control Center is rebuilt with round buttons, glass tiles and tall sliders. The weather panel is unchanged.",
     "About, licences, Dev log, Debug, Messages, PIN, AirPods and the other pages now share one design."
    ]
+  },
+  {
+   "id": "20261126-10",
+   "date": "2026-11-26",
+   "time": "18:32",
+   "version": "1.0.49",
+   "type": "fixed",
+   "title": "Slow home screen when weather is down",
+   "summary": "The home screen no longer waits several seconds for a weather service that is not answering."
+  },
+  {
+   "id": "20261126-11",
+   "date": "2026-11-26",
+   "time": "18:32",
+   "version": "1.0.49",
+   "type": "new",
+   "title": "Artwork screen saver by country",
+   "summary": "Pick countries and types of pictures in Settings, Screen Saver, Choose Artwork. Each picture shows a short caption; hold OK to hide one.",
+   "details": [
+    "Sources: Wikimedia Commons (reviewer-rated photos), the Met, Art Institute of Chicago, Cleveland Museum of Art. Up to 10 GB saved on the PC. The menu will get more work later."
+   ]
+  },
+  {
+   "id": "20261126-12",
+   "date": "2026-11-26",
+   "time": "18:32",
+   "version": "1.0.49",
+   "type": "new",
+   "title": "Idle screen",
+   "summary": "After a minute the dock folds into a pill and the clock slides lower, then flows into the screen saver. The first press only wakes the TV."
+  },
+  {
+   "id": "20261126-13",
+   "date": "2026-11-26",
+   "time": "18:32",
+   "version": "1.0.49",
+   "type": "improved",
+   "title": "Smoother startup",
+   "summary": "Each handwritten letter now bends into the clean lettering, then OS slides out from behind the r."
   }
  ],
  "board": [
@@ -1446,6 +1485,18 @@
    "status": "test",
    "title": "asherOS look everywhere",
    "summary": "New name, logo, startup, Mac-style dock and matching screens on Asher's TV. Try it with the real remote, including Control Center volume and holding OK on a light."
+  },
+  {
+   "id": "artwork-menu",
+   "status": "test",
+   "title": "Artwork menu",
+   "summary": "Rows by country, pick a mix. Try it with the remote; the design will get more work later."
+  },
+  {
+   "id": "idle-screen",
+   "status": "test",
+   "title": "Idle screen and new startup",
+   "summary": "Check the one-minute idle screen, waking it, and the new startup animation."
   }
  ]
 }

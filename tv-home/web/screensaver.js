@@ -7,15 +7,17 @@
    the dock folds into a thin pill and the top buttons fade (the music island stays). From there the Classic saver is a
    continuation: the same clock keeps gliding into the saver's place. The first press only wakes, and it all glides back.
    With the "New extras" feature there are more styles: StandBy (large rounded numbers), Analog (a clock beside the
-   month) and Gallery (CC0 paintings from the Cleveland Museum of Art, fetched through the bridge). Without the
-   computer, Gallery falls back to Classic. */
+   month) and Artwork (the sections picked on the Artwork page, artwork.js; the bridge finds and fetches the pictures).
+   Each picture gets a small caption that fades away; holding OK hides that picture for good. Without the computer,
+   Artwork falls back to Classic. */
 (function () {
   "use strict";
   var H = null, el = null, on = false, last = Date.now(), tickT = null, driftT = null, idleT = null, drift = 0;
   var root = document.documentElement;
   var style = "classic", art = [], artAt = 0, artT = null, artSide = 0, artRun = 0, thumbArt = null, thumbAsked = false;
+  var artNow = null, capT = null, holdT = null, holding = false, retryT = null;
   var calm = false, CALM_AFTER = 60000, eaten = null, calmEatClick = 0, CALM_DROP = 110;
-  var STYLES = [["classic", "Classic"], ["standby", "StandBy"], ["analog", "Analog"], ["gallery", "Gallery"]];
+  var STYLES = [["classic", "Classic"], ["standby", "StandBy"], ["analog", "Analog"], ["gallery", "Artwork"]];
   var OLD = { digital: "standby", stack: "standby", art: "gallery" };   // names saved by the first version
 
   var CSS =
@@ -52,8 +54,11 @@
     "#ss .ga-shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,rgba(0,0,0,.68))}" +
     "#ss .ga-clock{position:absolute;right:6.25rem;top:4.4rem;text-align:right;color:#fff;text-shadow:0 .125rem 1.25rem rgba(0,0,0,.45)}" +
     "#ss .ga-clock span{display:block;font-size:1.9rem;font-weight:600}#ss .ga-clock b{display:block;font-size:9.4rem;line-height:1.08;font-weight:600;letter-spacing:-.04em}" +
-    "#ss .ga-cap{position:absolute;left:6.25rem;bottom:4.75rem;max-width:70%;color:#fff;text-shadow:0 .125rem 1rem rgba(0,0,0,.6)}" +
-    "#ss .ga-cap b{display:block;font-size:2.6rem;font-weight:700;letter-spacing:-.02em}#ss .ga-cap span{display:block;margin-top:.5rem;font-size:1.75rem;color:rgba(255,255,255,.8)}" +
+    "#ss .ss-art{object-fit:contain}" +
+    "#ss .ga-cap{position:absolute;left:4.5rem;bottom:3.4rem;max-width:62rem;color:#fff;text-shadow:0 .125rem .9rem rgba(0,0,0,.85);opacity:0;transform:translateY(.8rem);transition:opacity 1400ms ease,transform 1400ms cubic-bezier(.3,.7,.2,1)}" +
+    "#ss .ga-cap.show{opacity:1;transform:none}" +
+    "#ss .ga-cap b{display:block;font-size:2.1rem;line-height:1.3;font-weight:700;letter-spacing:-.01em}#ss .ga-cap span{display:block;margin-top:.35rem;font-size:1.55rem;color:rgba(255,255,255,.86)}" +
+    "#ss .ga-cap small{display:block;margin-top:.35rem;font-size:1.25rem;color:rgba(255,255,255,.62)}" +
     "html.saver .top,html.saver .shelf,html.saver .apps,html.saver .hint,html.saver .gclock,html.saver .date{opacity:0!important;transition:opacity 700ms ease-out}" +
     // ---- the idle screen ("New extras" only). Everything is a transition, so waking is the same movement backwards,
     // and it can turn round half way. Only transform and opacity move.
@@ -101,7 +106,7 @@
     if (el) return;
     el = document.createElement("div"); el.id = "ss"; el.setAttribute("aria-hidden", "true");
     el.innerHTML = '<div class="ss-ga"><img class="ss-art" id="ss-a0" alt=""><img class="ss-art" id="ss-a1" alt=""><div class="ga-shade"></div>' +
-      '<div class="ga-clock"><span id="ga-date"></span><b id="ga-time"></b></div><div class="ga-cap"><b id="ga-title"></b><span id="ga-by"></span></div></div>' +
+      '<div class="ga-clock"><span id="ga-date"></span><b id="ga-time"></b></div><div class="ga-cap" id="ga-cap"><b id="ga-title"></b><span id="ga-by"></span><small id="ga-src"></small></div></div>' +
       '<div class="ss-sb" id="ss-sb"><div class="sb-time" id="sb-time"></div><div class="sb-date" id="sb-date"></div><div class="sb-wx" id="sb-wx"></div></div>' +
       '<div class="ss-an" id="ss-an"><div class="an-dial" id="an-dial"></div><div class="an-cal" id="an-cal"></div></div>' +
       '<div class="ss-in" id="ss-in"><div class="ss-time" id="ss-time"></div><div class="ss-date" id="ss-date"></div></div>';
@@ -133,38 +138,72 @@
     return h + "</div>";
   }
 
-  // ---------------- gallery ----------------
+  // ---------------- artwork ----------------
+  function caption(a, note) {
+    var cap = $("ga-cap");
+    clearTimeout(capT);
+    $("ga-title").textContent = a ? a.title : note;
+    $("ga-by").textContent = a ? [a.note || a.place, a.maker, a.date].filter(Boolean).join("  ·  ") : "";
+    $("ga-src").textContent = a ? [a.source, a.license, "Hold OK to hide this picture"].join("  ·  ") : "";
+    cap.classList.add("show");
+    if (a) capT = setTimeout(function () { cap.classList.remove("show"); }, 11000);
+  }
   function nextArt() {
     if (!on || style !== "gallery" || !art.length) return;
+    if (artAt >= art.length) { artAt = 0; getArt(true); }   // once round: ask again, more may have arrived
     var a = art[artAt++ % art.length], run = artRun, side = 1 - artSide, img = $("ss-a" + side);
+    clearTimeout(capT); $("ga-cap").classList.remove("show");
     img.onload = function () {
       if (!on || run !== artRun) return;
       artSide = side;
-      // a very wide scroll or a tall portrait is shown whole: filling the screen would blow a strip of it up into a blur
-      var shape = img.naturalWidth / img.naturalHeight;
-      img.style.objectFit = shape > 1.15 && shape < 2.5 ? "cover" : "contain";
+      // photos close to the screen's shape fill it; everything else (and every artwork) is shown whole
+      var shape = img.naturalWidth / img.naturalHeight, photo = a.source === "Wikimedia Commons";
+      img.style.objectFit = (photo ? shape > 1.45 && shape < 2.1 : shape > 1.7 && shape < 1.86) ? "cover" : "contain";
       img.classList.add("on"); $("ss-a" + (1 - side)).classList.remove("on");
-      $("ga-title").textContent = a.title;
-      $("ga-by").textContent = [[a.artist, a.date].filter(Boolean).join(", "), "Cleveland Museum of Art"].filter(Boolean).join("  ·  ");
+      artNow = a;
+      capT = setTimeout(function () { if (on && run === artRun) caption(a); }, 1300);
     };
-    img.onerror = function () { if (on && run === artRun && artAt < art.length) nextArt(); };
-    img.src = H.base() + "/api/art/" + a.id + ".jpg";
+    img.onerror = function () { if (on && run === artRun) { art.splice(art.indexOf(a), 1); nextArt(); } };
+    img.src = H.base() + "/api/gallery/img/" + a.id + ".jpg";
   }
-  function startArt() {
+  function getArt(quietly) {
     var run = artRun;
-    $("ga-title").textContent = "Getting a painting…"; $("ga-by").textContent = "";
-    H.api("GET", "/api/art", null, 30000).then(function (j) {
+    H.api("GET", "/api/gallery/play", null, 30000).then(function (j) {
       if (!on || run !== artRun) return;
-      if (!j.items || !j.items.length) { setStyle("classic"); return; }
-      art = j.items; artAt = 0; nextArt();
-      artT = setInterval(nextArt, 45000);
-    }, function () { if (on && run === artRun) setStyle("classic"); });
+      if (j.items && j.items.length) {
+        var first = !art.length || !quietly;
+        art = j.items;
+        if (first) { artAt = 0; nextArt(); clearInterval(artT); artT = setInterval(nextArt, 45000); }
+        // only a few ready so far: look again soon
+        if (j.ready < Math.min(8, j.want)) retryT = setTimeout(function () { if (on && run === artRun) getArt(true); }, 20000);
+      } else if (!quietly || !art.length) {
+        caption(null, "Your computer is getting the pictures…");
+        retryT = setTimeout(function () { if (on && run === artRun) getArt(false); }, 8000);
+      }
+    }, function () { if (on && run === artRun && !art.length) setStyle("classic"); });
+  }
+  function startArt() { art = []; artAt = 0; getArt(false); }
+  function hideArt() {
+    var a = artNow;
+    if (!a) return;
+    artNow = null;
+    art = art.filter(function (x) { return x.id !== a.id; });
+    artAt = Math.max(0, artAt - 1);
+    H.api("POST", "/api/gallery/hide", { id: a.id }, 15000).then(function () {}, function () {});
+    caption(null, "Hidden. It won't show again.");
+    clearInterval(artT);
+    var run = artRun;
+    capT = setTimeout(function () {
+      if (!on || run !== artRun) return;
+      if (art.length) { nextArt(); artT = setInterval(nextArt, 45000); } else startArt();
+    }, 1400);
   }
 
   function setStyle(next) {
     style = next; artRun++; clearInterval(artT); fill._sig = null;
     el.className = el.className.replace(/ ?s-\w+/g, "") + " s-" + style;
     $("an-dial").innerHTML = style === "analog" ? dial() : "";
+    clearTimeout(capT); clearTimeout(retryT); $("ga-cap").classList.remove("show"); artNow = null;
     $("ss-a0").classList.remove("on"); $("ss-a1").classList.remove("on");
     if (style === "gallery") startArt();
     fill();
@@ -236,15 +275,15 @@
     if (which === "gallery") {
       if (!thumbArt && !thumbAsked && H && H.online && H.online()) {
         thumbAsked = true;
-        H.api("GET", "/api/art", null, 30000).then(function (j) {
+        H.api("GET", "/api/gallery/play?peek=1", null, 30000).then(function (j) {
           if (j.items && j.items.length) {
             thumbArt = j.items[0].id;
-            Array.prototype.forEach.call(document.querySelectorAll("img[data-gallery]"), function (i) { i.src = H.base() + "/api/art/" + thumbArt + ".jpg"; });
+            Array.prototype.forEach.call(document.querySelectorAll("img[data-gallery]"), function (i) { i.src = H.base() + "/api/gallery/img/" + thumbArt + ".jpg"; });
           } else thumbAsked = false;
         }, function () { thumbAsked = false; });
       }
       return '<div style="position:absolute;inset:0;background:linear-gradient(160deg,#6d8aa8,#d8c9a8 60%,#5a6248)"></div><img data-gallery alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover"' +
-        (thumbArt ? ' src="' + H.base() + "/api/art/" + thumbArt + '.jpg"' : "") + ' onerror="this.removeAttribute(\'src\')">';
+        (thumbArt ? ' src="' + H.base() + "/api/gallery/img/" + thumbArt + '.jpg"' : "") + ' onerror="this.removeAttribute(\'src\')">';
     }
     return '<div style="position:absolute;inset:0;background:var(--wall-img,linear-gradient(160deg,#3b3a8c,#d97aa0 60%,#f2a86a)) center/cover"></div>' +
       box(text(128, 104, "rgba(255,255,255,.62)", "Antonio,sans-serif", 300));
@@ -252,7 +291,7 @@
 
   // ---------------- the idle screen ----------------
   function extras() { return !!(H && H.featOn && H.featOn("extras")); }
-  var OVERLAYS = "#boot, #welcome.on, .settings.on, #pin.on, #ccx.on, #lts.on, #np.on, #msg.on, #msglist.on, #wpick.on, #airpods.on, .sheet.on, .ask.on, .sleep-menu.on, .sleep-menu.open";
+  var OVERLAYS = "#boot, #artm.on, #welcome.on, .settings.on, #pin.on, #ccx.on, #lts.on, #np.on, #msg.on, #msglist.on, #wpick.on, #airpods.on, .sheet.on, .ask.on, .sleep-menu.on, .sleep-menu.open";
   function homeFree() { return !!(H && H.homeIdle && H.homeIdle() && !document.querySelector(OVERLAYS)); }
   function setCalm(want) {
     if (want === calm) return;
@@ -332,7 +371,7 @@
   function stop() {
     if (!on) return;
     on = false;
-    clearInterval(tickT); clearInterval(driftT); clearInterval(artT); artRun++;
+    clearInterval(tickT); clearInterval(driftT); clearInterval(artT); clearTimeout(capT); clearTimeout(retryT); clearTimeout(holdT); holding = false; artRun++;
     gliding();
     glideAway();   // the saver's clock rides back with Home's
     root.classList.remove("saver");
@@ -347,6 +386,18 @@
     if (eaten !== null && code === eaten && (e.type !== "keydown" || e.repeat)) {
       e.preventDefault(); e.stopImmediatePropagation();
       if (e.type === "keyup") eaten = null;
+      return;
+    }
+    // on the artwork saver OK waits for the release: a tap wakes, a hold hides this picture and stays
+    if (holding) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.type === "keyup" && H.isOk(e)) { holding = false; if (holdT) { clearTimeout(holdT); holdT = null; wake(); } }
+      return;
+    }
+    if (on && style === "gallery" && artNow && e.type === "keydown" && !e.repeat && H && H.isOk(e)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      holding = true; eaten = null;
+      holdT = setTimeout(function () { holdT = null; hideArt(); }, 900);
       return;
     }
     if (on || calm) {
@@ -369,7 +420,7 @@
   });
 
   function busy() {   // never start over Settings, a message, a sheet or the picker
-    return !!document.querySelector(".settings.on, #wpick.on, .msg.on, #msg.on, .sheet.on, .ask.on");
+    return !!document.querySelector(".settings.on, #artm.on, #wpick.on, .msg.on, #msg.on, .sheet.on, .ask.on");
   }
   function idleCheck() {
     if (on || document.hidden || !H) return;

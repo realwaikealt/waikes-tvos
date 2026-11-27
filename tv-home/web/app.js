@@ -1271,8 +1271,8 @@
     ["dev", "Developer", "Debug tools."],
     ["about", "About", "Version and credits."]
   ];
-  var SAVER_ROWS = ["saverStyle", "saver", "!saverplay", "h:sound", "sounds", "startup", "!startplay", "!welcome"];
-  var SAVER_NAMES = { saverStyle: "Style", saver: "Start After", "!saverplay": "Preview", sounds: "Click Sounds", startup: "Startup Animation", "!startplay": "Play Startup Animation", "!welcome": "Show Welcome" };
+  var SAVER_ROWS = ["saverStyle", "!artwork", "saver", "!saverplay", "h:sound", "sounds", "startup", "!startplay", "!welcome"];
+  var SAVER_NAMES = { saverStyle: "Style", "!artwork": "Choose Artwork", saver: "Start After", "!saverplay": "Preview", sounds: "Click Sounds", startup: "Startup Animation", "!startplay": "Play Startup Animation", "!welcome": "Show Welcome" };
   var CAT_ART = {   // colour and drawing of each category's large picture
     system: ["#a8a8b0", "#5b5b64", "gear"], look: ["#c98bff", "#7a35c9", '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5 3-2.5 4 3.5"/>'],
     saver: ["#5ec8ff", "#1764c0", '<rect x="2.5" y="4" width="19" height="13.5" rx="2.8"/><path d="M8.5 21h7"/><path d="M12 7.5v3.5l2.4 1.4"/>'],
@@ -1310,7 +1310,7 @@
     if (apple() && (SAVER_ROWS.indexOf(k) >= 0)) return "saver";
     if (k === "dockStyle") return "apps";
     if (k === "clock" || k === "unit" || k === "date") return "clock";
-    if (k === "secs" || k === "bg" || k === "light" || k === "startup" || k === "!startplay" || k === "saver" || k === "!saverplay" || k === "!wp" || k === "!lights" || k === "saverStyle" || k === "sounds" || k === "!music" || k === "!welcome" || k.indexOf("scene:") === 0) return "look";
+    if (k === "secs" || k === "bg" || k === "light" || k === "startup" || k === "!startplay" || k === "saver" || k === "!saverplay" || k === "!wp" || k === "!lights" || k === "saverStyle" || k === "!artwork" || k === "sounds" || k === "!music" || k === "!welcome" || k.indexOf("scene:") === 0) return "look";
     if (k === "dock" || k.indexOf("arr:") === 0 || k.indexOf("!web") === 0 || k === "!airpods") return "apps";
     if (k.indexOf("q:") === 0 || k === "!picpage" || k === "!game") return "buttons";
     if (k === "!devlog" || k === "!messages") return "inbox";
@@ -1371,6 +1371,7 @@
     if (window.TVOS_LIGHTS && !OFFLINE && featOn("govee")) rows.push({ k: "!lights", label: "Lights", action: "Open" });
     if (featOn("extras") && window.TVSS) {
       rows.push({ k: "saverStyle", label: "Screensaver style", cur: TVSS.chosen(), opts: TVSS.styles });
+      if (!OFFLINE && window.TVOS_ART) rows.push({ k: "!artwork", label: "Choose artwork", action: "Open" });
       rows.push({ k: "sounds", label: "Click sounds", cur: String(SET.sounds) === "0" ? 0 : 1, opts: [[1, "On"], [0, "Off"]] });
       if (!OFFLINE && window.TVOS_MUSIC) rows.push({ k: "!music", label: "Now Playing", action: "Open" });
       if (window.TVOS_WELCOME) rows.push({ k: "!welcome", label: "Show welcome", action: "Show" });
@@ -1424,7 +1425,7 @@
       if ((f[0] === "govee" || f[0] === "controlcenter" || f[0] === "extras") && !featOn(f[0]) && !SET[f[0] + "_seen"]) return;   // only on a TV that has had it
       rows.push({ k: "feat:" + f[0], label: f[1], cur: featOn(f[0]) ? 1 : 0, opts: [[1, "On"], [0, "Off"]] });
     });
-    var HIDE = { wallpaper: ["!wp"], startup: ["startup", "!startplay", "!startreplay"], screensaver: ["saver", "!saverplay", "saverStyle"], devlog: ["!devlog"], messages: ["!messages"] };
+    var HIDE = { wallpaper: ["!wp"], startup: ["startup", "!startplay", "!startreplay"], screensaver: ["saver", "!saverplay", "saverStyle", "!artwork"], devlog: ["!devlog"], messages: ["!messages"] };
     rows = rows.filter(function (r) {
       for (var id in HIDE) if (!featOn(id) && HIDE[id].indexOf(r.k) >= 0) return false;
       return true;
@@ -1629,6 +1630,7 @@
     // true while plain Home has the remote (not More apps, not a menu or a page): only then may the idle screen start
     homeIdle: function () { return !expanded && (zone === "grid" || zone === "quick" || zone === "shelf"); },
     featOn: featOn, gearIcon: ICONS.gear, unit: tempUnit, wxIcon: wxIcon, openSettings: function () { openSettings(); },
+    closeSettings: function () { if (zone === "settings") closeSettings(); },
     renderQuick: function () {
       if (!quickReady) return;
       var held = zone === "quick" && quickEls[qi] ? quickEls[qi].id : null;
@@ -1735,6 +1737,7 @@
     if (r.k === "!rhome") { runRestart("home"); return; }
     if (r.k === "!wp") { if (window.TVOS_WP) TVOS_WP.open(); return; }
     if (r.k === "!lights") { if (window.TVOS_LIGHTS) TVOS_LIGHTS.open(); return; }
+    if (r.k === "!artwork") { if (window.TVOS_ART) TVOS_ART.open(); return; }
     if (r.k === "!music" || r.k === "!welcome") {
       var screen = r.k === "!music" ? window.TVOS_MUSIC : window.TVOS_WELCOME;
       closeSettings();

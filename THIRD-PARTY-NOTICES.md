@@ -34,7 +34,7 @@ SOFTWARE.
 
 No code or files from these are copied into this project; the bridge asks them for data while it runs.
 
-- Paintings: Cleveland Museum of Art Open Access API, only works marked CC0.
+- Artwork screen saver pictures: Wikimedia Commons (only photos rated featured or quality, under CC0, public domain, CC BY or CC BY-SA), The Metropolitan Museum of Art, Art Institute of Chicago and Cleveland Museum of Art (only public domain / CC0 works). Each picture is shown with its title, maker, source and licence; pictures are resized (some are cropped to fill the screen), saved on this computer only, and are not part of the project.
 - Song length and album: MusicBrainz. Only the song title and artist are sent.
 - Album covers: Cover Art Archive. The cover pictures belong to their owners; they are cached on this computer for display only and are not part of the project.
 - Sunrise, sunset and air quality: Open-Meteo.
