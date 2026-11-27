@@ -950,6 +950,15 @@
    "type": "improved",
    "title": "Smoother startup",
    "summary": "Each handwritten letter now bends into the clean lettering, then OS slides out from behind the r."
+  },
+  {
+   "id": "20261126-14",
+   "date": "2026-11-26",
+   "time": "19:31",
+   "version": "1.0.49",
+   "type": "internal",
+   "title": "To-do and future plans updated",
+   "summary": "Added what is unfinished and what is planned next to the board and project notes."
   }
  ],
  "board": [
@@ -1497,6 +1506,66 @@
    "status": "test",
    "title": "Idle screen and new startup",
    "summary": "Check the one-minute idle screen, waking it, and the new startup animation."
+  },
+  {
+   "id": "art-missing",
+   "status": "todo",
+   "title": "Fill in missing artwork sections",
+   "summary": "Some countries are thin, such as Iraq with only Ancient, and Peru and New Zealand with no Famous Places. Check whether the searches are too narrow."
+  },
+  {
+   "id": "art-timeouts",
+   "status": "todo",
+   "title": "Artwork download timeouts",
+   "summary": "A few large museum pictures time out while downloading. Try a smaller size or retry later."
+  },
+  {
+   "id": "art-open-pause",
+   "status": "todo",
+   "title": "Pause when the Artwork menu opens",
+   "summary": "There is a short stutter as the picture cards appear on the TV."
+  },
+  {
+   "id": "art-other-countries",
+   "status": "todo",
+   "title": "Check the other countries",
+   "summary": "Countries outside the main 21 are only looked up when opened. Check what they show."
+  },
+  {
+   "id": "remote-checks",
+   "status": "test",
+   "title": "Try these with the real remote",
+   "summary": "Wake from the idle screen, hold OK to hide a picture, hold OK on a light, volume, mute, lights and light sync."
+  },
+  {
+   "id": "check-saver-style",
+   "status": "test",
+   "title": "Check two settings on Asher's TV",
+   "summary": "The screen saver is set to Artwork and Lights is wide in Control Center. Change them back if that was not on purpose."
+  },
+  {
+   "id": "light-modes",
+   "status": "idea",
+   "title": "Light modes for music and scenes",
+   "summary": "Lights that follow music or the wallpaper scene."
+  },
+  {
+   "id": "macdock-permission",
+   "status": "parked",
+   "title": "MacDock permission",
+   "summary": "Ask the developer before using any of their code. The request has not been posted."
+  },
+  {
+   "id": "cleanup-backups",
+   "status": "idea",
+   "title": "Clean up old backups on the PC",
+   "summary": "Old wallpaper copies, a history backup and the old artwork folder. Ask before deleting."
+  },
+  {
+   "id": "butler-new-look",
+   "status": "idea",
+   "title": "New look on the Butler TV",
+   "summary": "Decide whether the Butler TV gets the new look and extras too."
   }
  ]
 }
